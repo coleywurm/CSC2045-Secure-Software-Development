@@ -6,9 +6,9 @@
 - Project-local runtime target: Node.js24.22.3 LTS, npm11.19.1.
 - User-local Node archive: node-v24.22.3-linux-x64.tar.xz, downloaded from nodejs.org. SHA2564f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb matched the official release checksum.
 - Fedora's existing Node26 and shell startup configuration were not replaced.
-- Express5.3.0 is declared exactly. npm generated package-lock.json and resolved65 installed dependency packages.
-- Git remote cloned from the empty public course repository; local branch is main. Git2.56.0 was observed.
-- IDE launchers for WebStorm are available from earlier setup. The new project has not yet been opened or its interpreter selected in the GUI.
+- Express5.3.0 is declared exactly. The initial install had65 dependency packages; adding pinned ESLint10.16.0 brought the clean install to141 packages, with142 packages audited including the project.
+- Git remote was cloned from the empty public course repository. Initial commit a50d377 is on main; Phase4 work is on feature/display-window-tests. Git2.56.0 was observed. No push has occurred.
+- The student opened the fresh folder in WebStorm, selected Node24 and ran start. Process inspection independently verified the intended Node24 executable and fresh project directory; liveness returned200.
 
 ## Checks actually run
 
@@ -21,14 +21,14 @@ Using the selected Node24 interpreter:
 5. A temporary smoke check outside the repository started the actual server entrypoint on a loopback ephemeral port. It verified home200, liveness200/body, unknown-path404/body, unsupportedPOST404, absent X-Powered-By, nosniff header, gracefulSIGTERM exit and rejection of a nonnumeric port. The smoke-check process stopped the server afterward.
 6. Git ignore checks confirmed installed packages, local env files, secret directory/key files, sample SQLite files and IDE metadata are excluded. .env.example remains eligible for tracking. Ignore patterns are not a complete secret-scanning system.
 
-Installation scripts were suppressed for these initial dependency checks. Future dependencies may legitimately require build scripts; review that requirement deliberately rather than blindly suppressing or enabling scripts. README's normal npm ci should be evaluated as dependencies change.
+Installation scripts were suppressed for these initial dependency checks. Future dependencies may legitimately require build scripts; review that requirement deliberately rather than blindly suppressing or enabling scripts. README documents npm ci --ignore-scripts for the current dependency set; reassess that policy as dependencies change.
 
 ## Not implemented or claimed
 
-No permanent automated test suite, ESLint configuration, SQLite driver/database, browser UI, authentication, publishing, scheduling, Docker setup, CI workflow, remote deployment or production-security certification is present. The initial home page is plain text and liveness does not check a database. No old mockups, PDF, private credentials or server connection details were copied into this fresh working tree.
+Phase4 added42 permanent Node unit tests for one pure scheduling-window rule, pinned ESLint and repeatable check scripts. The expected initial test failure and final clean passing run are recorded in testing-first-rule.md. The rule is not yet connected to an API/display. There is no SQLite driver/database, browser UI, authentication, publishing, full scheduling workflow, Docker setup, CI workflow, remote deployment or production-security certification. The home page is plain text and liveness does not check a database. No old mockups, PDF, private credentials or server connection details were copied into this fresh working tree.
 
-The student subsequently approved Git author name Nicole and the GitHub account's no-reply email. The identity was configured repository-locally; global Git settings were not changed. These foundation files are prepared for the initial local commit. No GitHub push is implied: public upload is a separate step and must be verified.
+The student subsequently approved Git author name Nicole and the GitHub account's no-reply email. The identity was configured repository-locally; global Git settings were not changed. The foundation was committed locally as a50d377; current feature work is separate. No GitHub push is implied: public upload is a separate step and must be verified.
 
 ## Next step
 
-Review the initial commit in Git, open the fresh folder in WebStorm and select the documented Node24 interpreter. Proceed to meaningful feature tests and linting as Phase4. Any public push should be explicitly reported and checked; keep private infrastructure configuration out of the repository.
+The student can run test/check through WebStorm and review the scheduling contract. Docker/Compose and CI are subsequent environment phases; no server changes are part of the first unit-test increment. Any public push should be explicitly reported and checked; keep private infrastructure configuration out of the repository.

@@ -2,7 +2,7 @@
 
 CSC2045 Secure Software Development course project.
 
-**Current milestone: fresh application foundation only.** The application starts and exposes a process-liveness endpoint. It does not yet implement signage playback, staff login, publishing, scheduling, persistence or student submissions. No production readiness is claimed.
+**Current milestone: application foundation and first tested domain rule.** The application starts and exposes a process-liveness endpoint. A pure scheduling-window function has automated unit tests, but it is not connected to a display or API yet. Signage playback, staff login, publishing, full scheduling, persistence and student submissions remain unimplemented. No production readiness is claimed.
 
 ## Prerequisites
 
@@ -30,8 +30,8 @@ On another computer, install a compatible Node24 release using an appropriate su
 ## Install and run
 
 ```bash
-npm ci
-npm run check:syntax
+npm ci --ignore-scripts
+npm run check
 npm start
 ```
 
@@ -49,7 +49,7 @@ Open this repository folder. In Settings → Languages & Frameworks → Node.js 
 /home/nicole/.local/opt/node-v24.22.3-linux-x64/bin/node
 ```
 
-Confirm the interpreter and npm version rather than assuming the terminal's system Node is the project version. The assistant has not changed WebStorm's project settings or installed IDE plugins.
+Confirm the interpreter and npm version rather than assuming the terminal's system Node is the project version. The student selected Node24 in WebStorm and ran start; independent process inspection confirmed the intended executable and project directory. The assistant has not installed IDE plugins.
 
 ## Source control and dependencies
 
@@ -66,13 +66,26 @@ The student approved Git author name Nicole and the account's GitHub no-reply em
 
 ## Next milestones
 
-1. Add meaningful Node test-runner tests and ESLint, including scheduling boundary behavior.
-2. Introduce Docker/Compose after the minimal application and tests are understood.
-3. Add GitHub Actions for repeatable checks.
-4. Build agreed content, authorized draft/publish workflows and SQLite persistence incrementally.
+1. Introduce Docker/Compose after the minimal application and tests are understood.
+2. Add GitHub Actions for repeatable checks.
+3. Build agreed content, authorized draft/publish workflows and SQLite persistence incrementally.
+4. Add API/browser tests as those workflows exist.
 5. Deploy only after the environment/access plan is agreed and tested.
 
-No test command is defined yet: syntax and temporary smoke checks are not a substitute for a permanent automated test suite. The earlier mockup checks are not tests of this new application's missing features.
+## Automated checks
+
+```bash
+npm test
+npm run lint
+npm run check
+npm run audit:dependencies
+```
+
+npm test runs the built-in Node test runner:42 unit cases currently cover one scheduling-window rule. npm run lint runs pinned ESLint10.16.0 with the repository's explicit small rule set. npm run check combines syntax, lint and unit checks. The dependency audit is separate and only identifies known reported package vulnerabilities. npm run test:watch reruns unit tests while editing.
+
+Use WebStorm's package.json run arrow beside test or check, just as for start. Tests run separately from the development server and require no server, database, VPN, real time delay or student data. They are not a full application/security audit. The earlier mockup checks are not tests of this new application's missing features.
+
+Current locked dependencies install with lifecycle scripts suppressed. If future packages require build scripts, review that need and update the documented installation policy explicitly rather than enabling arbitrary scripts without review. See docs/testing-first-rule.md for the red-to-green evidence and coverage limits.
 
 ## Documentation
 
