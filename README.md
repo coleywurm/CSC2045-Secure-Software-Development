@@ -1,0 +1,79 @@
+# PCC E-Sports Digital Signage
+
+CSC2045 Secure Software Development course project.
+
+**Current milestone: fresh application foundation only.** The application starts and exposes a process-liveness endpoint. It does not yet implement signage playback, staff login, publishing, scheduling, persistence or student submissions. No production readiness is claimed.
+
+## Prerequisites
+
+- Node.js24.22.3 (24LTS baseline) and npm11.19.1.
+- Git; WebStorm is the selected IDE, but the project is not IDE-dependent.
+- A free local port3000, or another PORT value chosen explicitly.
+
+The Node major is enforced by package.json/.npmrc, while .node-version and .nvmrc record the baseline patch. These files do not install Node automatically. The npm packageManager field documents the intended tool version; npm ci plus the lockfile reproduces application package versions.
+
+### This Fedora workstation
+
+Node24 was installed from the official Linuxx64 archive under the user's directory. Its SHA256 was compared with the checksum published by nodejs.org. The system Node26 installation and shell startup files were left unchanged.
+
+For a new terminal session, run:
+
+```bash
+export PATH="$HOME/.local/opt/node-v24.22.3-linux-x64/bin:$PATH"
+cd "$HOME/Projects/CSC2045-Secure-Software-Development"
+node --version
+npm --version
+```
+
+On another computer, install a compatible Node24 release using an appropriate supported method; do not copy a Linux executable to another OS/architecture. Exact versions and any upgrades should be reviewed and documented.
+
+## Install and run
+
+```bash
+npm ci
+npm run check:syntax
+npm start
+```
+
+Visit http://127.0.0.1:3000/ or http://127.0.0.1:3000/health/live . Stop with Ctrl+C. To restart automatically while editing JavaScript, use npm run dev instead of npm start.
+
+Optional: copy .env.example to .env to customize local settings. Node reads .env when present. The example contains no credentials; .env is ignored by Git. Keep HOST=127.0.0.1 for workstation development. Do not bind to all interfaces or expose the application without an explicit deployment/access decision.
+
+The health endpoint proves only that this Node process can respond. It is not database readiness, authorization or full application acceptance.
+
+## WebStorm
+
+Open this repository folder. In Settings → Languages & Frameworks → Node.js (the label may vary by version), select this workstation's interpreter:
+
+```text
+/home/nicole/.local/opt/node-v24.22.3-linux-x64/bin/node
+```
+
+Confirm the interpreter and npm version rather than assuming the terminal's system Node is the project version. The assistant has not changed WebStorm's project settings or installed IDE plugins.
+
+## Source control and dependencies
+
+- GitHub remote: https://github.com/coleywurm/CSC2045-Secure-Software-Development
+- Repository is public. Review every staged file before publishing.
+- Commit package.json, package-lock.json, code and documentation.
+- Do not commit node_modules, environment secrets, SSH/VPN files, database files or generated test reports.
+- private=true prevents accidental npm publication; it does not make the GitHub repository private.
+- A gitignore rule is not a secret scanner and does not remove already tracked sensitive files.
+- Express is pinned as a direct dependency; npm resolves transitive versions in the lockfile.
+- Review dependency updates and run checks. npm audit identifies known package vulnerabilities, not all application flaws.
+
+The student approved Git author name Nicole and the account's GitHub no-reply email. These are configured for this repository only, not globally. No personal email address is used. Repository configuration is local and is not installed automatically when someone else clones the project; they should use their own approved identity.
+
+## Next milestones
+
+1. Add meaningful Node test-runner tests and ESLint, including scheduling boundary behavior.
+2. Introduce Docker/Compose after the minimal application and tests are understood.
+3. Add GitHub Actions for repeatable checks.
+4. Build agreed content, authorized draft/publish workflows and SQLite persistence incrementally.
+5. Deploy only after the environment/access plan is agreed and tested.
+
+No test command is defined yet: syntax and temporary smoke checks are not a substitute for a permanent automated test suite. The earlier mockup checks are not tests of this new application's missing features.
+
+## Documentation
+
+See docs/project-plan.md for scope and docs/setup-record.md for observed setup evidence. Assignment reflection and source PDFs remain outside this fresh repository unless explicitly reviewed and added later.
