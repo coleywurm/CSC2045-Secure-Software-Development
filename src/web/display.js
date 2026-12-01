@@ -1,10 +1,17 @@
 import { parseDisplayFeed } from './display-feed-model.js';
+import { AnnouncementPlaylist } from './announcement-playlist.js';
 
 const panel = document.querySelector('#announcement');
 const title = document.querySelector('#announcement-title');
 const body = document.querySelector('#announcement-body');
 const status = document.querySelector('#display-status');
 const button = document.querySelector('#refresh');
+const previous = document.querySelector('#previous');
+const next = document.querySelector('#next');
+const toggle = document.querySelector('#rotation');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const playlist = new AnnouncementPlaylist({ playing: !reducedMotion.matches && !document.hidden });
+let rotationTimer;
 const unavailable = 'Display unavailable. Published content is hidden until a successful refresh.';
 let busy = false;
 let stopped = false;
@@ -15,7 +22,40 @@ function setText(node, value) {
   // Avoid re-announcing unchanged content on every poll.
   if (node.textContent !== value) node.textContent = value;
 }
+function cancelRotation() {
+  window.clearTimeout(rotationTimer);
+  rotationTimer = undefined;
+}
+function controls() {
+  previous.disabled = next.disabled = playlist.length < 2;
+  toggle.disabled = playlist.length === 0;
+  setText(toggle, playlist.playing ? 'Pause rotation' : 'Resume rotation');
+}
+function render() {
+  const item = playlist.current;
+  if (!item) return;
+  setText(title, item.title);
+  setText(body, item.body);
+  panel.hidden = false;
+  setText(status, `Announcement ${playlist.index + 1} of ${playlist.length}. ${playlist.playing ? 'Automatic rotation enabled.' : 'Rotation paused.'}`);
+  controls();
+}
+function armRotation() {
+  cancelRotation();
+  if (stopped || !playlist.playing || playlist.length < 2 || document.hidden) return;
+  rotationTimer = window.setTimeout(() => {
+    rotationTimer = undefined;
+    if (document.hidden) { pause(); return; }
+    playlist.move(1, { manual: false });
+    render();
+    armRotation();
+  }, 15000);
+}
+function pause() { playlist.pause(); cancelRotation(); render(); controls(); }
 function clearDisplay(message) {
+  playlist.clear();
+  cancelRotation();
+  controls();
   panel.hidden = true;
   setText(title, '');
   setText(body, '');
@@ -42,12 +82,10 @@ async function refresh() {
     if (items.length === 0) {
       clearDisplay('No published announcements are currently eligible.');
     } else {
-      // Eligibility belongs to the server clock, not a possibly incorrect display clock.
-      const first = items[0];
-      setText(title, first.title);
-      setText(body, first.body);
-      panel.hidden = false;
-      setText(status, `Showing the first of ${items.length} eligible published announcement${items.length === 1 ? '' : 's'}.`);
+      // Preserve the selected public ID and its dwell across unchanged polls.
+      const changed = playlist.replace(items);
+      render();
+      if (changed || rotationTimer === undefined) armRotation();
     }
   } catch {
     clearDisplay(unavailable);
@@ -59,6 +97,21 @@ async function refresh() {
   }
 }
 button.addEventListener('click', refresh);
+for (const [control, direction] of [[previous, -1], [next, 1]]) {
+  control.addEventListener('click', () => {
+    if (playlist.length < 2) return;
+    playlist.move(direction);
+    cancelRotation();
+    render();
+  });
+}
+toggle.addEventListener('click', () => {
+  if (playlist.length === 0 || stopped) return;
+  if (playlist.playing) pause();
+  else if (!document.hidden) { playlist.resume(); render(); armRotation(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) pause(); });
 window.addEventListener('offline', () => { controller?.abort(); clearDisplay(unavailable); });
 window.addEventListener('online', refresh);
 window.addEventListener('pagehide', () => {

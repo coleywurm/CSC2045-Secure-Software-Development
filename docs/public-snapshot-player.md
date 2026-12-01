@@ -1,10 +1,12 @@
 # Minimal public snapshot player
 
-## Scope and local status
+## Original single-item scope and later status
+
+This record describes the original single-item increment. It subsequently passed actual PR#7/main46714236956 checks and merged at0a9e145 with separate approval. The newer local rotation extension changes selection/control behavior; see announcement-rotation.md for its current315Node/74browser scope and pending host/CI checks.
 
 `/display` is a read-only single-announcement screen. It reads only `/api/display-feed`, shows the **first eligible published snapshot** in the feed's existing deterministic order and counts the eligible results. It does not access staff APIs, authenticate viewers or offer mutations. Saving a private draft never changes the displayed snapshot; deliberate republishing does. Withdrawal/expiry is observed on a subsequent successful feed check.
 
-This increment is locally implemented/tested, not yet verified in its new Docker/GitHub runs or deployed. Authentication/draft storage/publication were already merged through PR#6 at15b6d81. No actual credentials, real course content or working-tree demo database were created. Preview/test apps and databases were temporary synthetic fixtures and removed.
+The original player passed both Docker hosts by student report and actual GitHub push46713584379/PR46713600888/main46714236956 with307Node/67browser cases. It is not deployed. Authentication/draft storage/publication were already merged through PR#6 at15b6d81. No actual credentials, real course content or working-tree demo database were created. Preview/test apps and databases were temporary synthetic fixtures and removed.
 
 This is not automatic rotation, manual playlist navigation, the eight templates, a countdown, full Rally Poster artwork/logo integration or a complete signage product. It starts with the selected maroon/near-black palette. No RSS fetching, student uploads or registration collection. Those restricted-demo boundaries remain unchanged.
 
@@ -34,4 +36,4 @@ Tests cover default fixed assets/security headers/no sessions, denied unrelated 
 
 An initial no-JavaScript text locator failed even though the fallback was visible; the corrected explicit noscript paragraph locator still asserts visibility and exact explanatory content. The first scratch negative-control command matched no tests; its filter was corrected, and the actual stale-content assertion then failed as intended. Scratch-only removal of strict item fields and retention of stale content each produced the expected failing assertions. Real source remained passing. Synthetic desktop/narrow screenshots were inspected; temporary preview app/database were removed.
 
-The student subsequently reports307passes/0failures in Docker Node/HTTP tests on BOTH Fedora and Ubuntu. All transferred tracked build/source/test/helper/page files matched SHA256; no credentials, actual data, private operational documents, Git history or host dependencies were copied. These container results are student reports, not independently captured full logs. Actual GitHub Node/67-browser jobs remain pending. Prior275/44results do not cover this increment. Docker runs Node/HTTP only. Separate explicit code-branch push/PR and merge approvals remain required; no deployment, real account/content setup, production/privacy approval or completion of Phase7/8 is implied.
+The student subsequently reports307passes/0failures in Docker Node/HTTP tests on BOTH Fedora and Ubuntu. All transferred tracked build/source/test/helper/page files matched SHA256; no credentials, actual data, private operational documents, Git history or host dependencies were copied. These container results are student reports, not independently captured full logs. Actual GitHub307Node/67browser jobs subsequently passed as recorded above. New315Node/74browser rotation checks remain pending. Prior275/44results do not cover this increment. Docker runs Node/HTTP only. Separate explicit code-branch push/PR and merge approvals remain required; no deployment, real account/content setup, production/privacy approval or completion of Phase7/8 is implied.

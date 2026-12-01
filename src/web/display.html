@@ -15,6 +15,11 @@
   </header>
   <main>
     <p id="display-status" role="status" aria-live="polite">Published content has not loaded. JavaScript and a working feed are required.</p>
+    <nav aria-label="Announcement navigation">
+      <button id="previous" type="button" disabled>Previous announcement</button>
+      <button id="rotation" type="button" disabled>Pause rotation</button>
+      <button id="next" type="button" disabled>Next announcement</button>
+    </nav>
     <article id="announcement" aria-labelledby="announcement-title" hidden>
       <p class="eyebrow">From the lab</p>
       <h2 id="announcement-title"></h2>
@@ -23,7 +28,7 @@
     <noscript><p>JavaScript is required to load published announcements. No content is cached here.</p></noscript>
   </main>
   <footer>
-    <p>First eligible announcement only · Rotation is not implemented.<br>Next feed check: 10 seconds after each request completes.</p>
+    <p>Automatic rotation: 15 seconds per announcement. Manual navigation pauses rotation.<br>Next feed check: 10 seconds after each request completes.</p>
     <button id="refresh" type="button" disabled>Refresh published content</button>
   </footer>
 </body>

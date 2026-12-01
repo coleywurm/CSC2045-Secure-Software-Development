@@ -122,13 +122,13 @@ test('real staff create/review/publish/withdraw reaches an anonymous screen with
   } finally { await staffContext.close(); }
 });
 
-test('first eligible item is deterministic and additional items are counted, not rotated', async ({ page, demo }) => {
+test('initial selection follows deterministic feed order and exposes rotation controls', async ({ page, demo }) => {
   published(demo);
   published(demo, { ...input, title: 'Second synthetic item' });
   await page.goto('/display');
-  await expect(page.getByRole('status')).toHaveText('Showing the first of 2 eligible published announcements.');
+  await expect(page.getByRole('status')).toHaveText('Announcement 1 of 2. Automatic rotation enabled.');
   await expect(page.locator('#announcement-title')).toHaveText(input.title);
-  await expect(page.getByText('Rotation is not implemented.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause rotation', exact: true })).toBeEnabled();
 });
 
 test('automatic poll observes withdrawal and a later explicit republish recovers without page restart', async ({ page, demo }) => {
@@ -277,7 +277,148 @@ for (const [width, height] of [[1920, 1080], [1366, 768], [1280, 720], [360, 800
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(await page.locator('#announcement-body').evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeFocused();
     expect(await page.locator('#announcement').evaluate((node) => window.getComputedStyle(node).animationName)).toBe('none');
   });
 }
+
+async function frozenClock(page) {
+  await page.clock.install({ time: new Date('2030-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));
+}
+async function advanceRotation(page, ms) {
+  while (ms > 0) {
+    const step = Math.min(ms, 5000);
+    await page.clock.runFor(step);
+    await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeEnabled();
+    ms -= step;
+  }
+}
+function pair(demo) {
+  const first = published(demo);
+  const second = published(demo, { ...input, title: 'Second synthetic item' });
+  return { first, second };
+}
+
+test('15-second autoplay wraps and unchanged 10-second polls cannot starve its dwell', async ({ page, demo }) => {
+  pair(demo);
+  await frozenClock(page); await page.goto('/display');
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  await advanceRotation(page, 14999);
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  await advanceRotation(page, 1);
+  await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
+  await advanceRotation(page, 15000);
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+});
+
+test('pause/resume and manual forward/back wrap are keyboard operable with a fresh resume dwell', async ({ page, demo }) => {
+  pair(demo);
+  await frozenClock(page); await page.goto('/display');
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  const pauseButton = page.getByRole('button', { name: 'Pause rotation', exact: true });
+  await pauseButton.focus(); await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeEnabled();
+  await expect(page.getByRole('status')).toContainText('Rotation paused.');
+  await advanceRotation(page, 20000);
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  await page.getByRole('button', { name: 'Previous announcement', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
+  await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  await page.getByRole('button', { name: 'Resume rotation', exact: true }).click();
+  await advanceRotation(page, 14999);
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  await advanceRotation(page, 1);
+  await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
+  await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Rotation paused.');
+});
+
+test('withdrawn selection is removed even while paused and remaining selection survives other removals', async ({ page, demo }) => {
+  const { first, second } = pair(demo);
+  published(demo, { ...input, title: 'Third synthetic item' });
+  await page.goto('/display');
+  await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
+  await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
+  demo.store.withdraw(first.draft.id, 1); await refresh(page);
+  await expect(page.getByRole('status')).toHaveText('Announcement 1 of 2. Rotation paused.');
+  await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
+  demo.store.withdraw(second.draft.id, 1); await refresh(page);
+  await expect(page.locator('#announcement-title')).toHaveText('Third synthetic item');
+  await expect(page.getByRole('button', { name: 'Next announcement', exact: true })).toBeDisabled();
+  await expect(page.getByRole('status')).toContainText('Rotation paused.');
+});
+
+test('republishing selected content restarts its dwell but an unrelated added item does not reset it', async ({ page, demo }) => {
+  const { first } = pair(demo);
+  await frozenClock(page); await page.goto('/display');
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  await advanceRotation(page, 5000);
+  demo.store.update(first.draft.id, { ...input, title: 'Revised published title' }, 1);
+  demo.store.publish(first.draft.id, 2, 1); await refresh(page);
+  await expect(page.locator('#announcement-title')).toHaveText('Revised published title');
+  await advanceRotation(page, 10000);
+  published(demo, { ...input, title: 'Third synthetic item' }); await refresh(page);
+  await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeEnabled();
+  await advanceRotation(page, 4999);
+  await expect(page.locator('#announcement-title')).toHaveText('Revised published title');
+  await advanceRotation(page, 1);
+  await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
+});
+
+test('reduced-motion starts paused, manual navigation still works and explicit resume permits instant cuts', async ({ page, demo }) => {
+  pair(demo); await page.emulateMedia({ reducedMotion: 'reduce' });
+  await frozenClock(page); await page.goto('/display');
+  await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeEnabled();
+  await advanceRotation(page, 20000);
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
+  await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
+  await page.getByRole('button', { name: 'Resume rotation', exact: true }).click();
+  await advanceRotation(page, 15000);
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  expect(await page.locator('#announcement').evaluate((node) => window.getComputedStyle(node).animationName)).toBe('none');
+});
+
+test('visibility and changing motion preference pause without automatic resume', async ({ page, demo }) => {
+  pair(demo); await frozenClock(page); await page.goto('/display');
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new window.Event('visibilitychange'));
+  });
+  await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeEnabled();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new window.Event('visibilitychange'));
+  });
+  await advanceRotation(page, 15000);
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  await page.getByRole('button', { name: 'Resume rotation', exact: true }).click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeEnabled();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await advanceRotation(page, 15000);
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+});
+
+test('failed feed erases the whole navigation cache and recovery stays paused until explicit resume', async ({ page, demo }) => {
+  pair(demo); await frozenClock(page); await page.goto('/display');
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  await page.route('**/api/display-feed', (route) => route.fulfill({ status: 503, body: 'Unavailable' }));
+  await refresh(page); await unavailable(page);
+  for (const name of ['Previous announcement', 'Next announcement', 'Resume rotation']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeDisabled();
+  }
+  await page.locator('#next').evaluate((node) => node.dispatchEvent(new window.Event('click')));
+  await expect(page.locator('#announcement-body')).toHaveText('');
+  await page.unroute('**/api/display-feed'); await refresh(page);
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+  await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeEnabled();
+  await advanceRotation(page, 20000);
+  await expect(page.locator('#announcement-title')).toHaveText(input.title);
+});
