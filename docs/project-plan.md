@@ -1,6 +1,6 @@
 # Agreed course-demo direction
 
-Target: Monday, November30,2026. This is a course demonstration, not the entire source specification's production MVP. Delivery status must be reported honestly; this foundation does not yet meet these goals.
+The original Monday, November30,2026 demonstration target was not met. The student now aims for the following day around1:30p.m. Mountain time, with limited availability; this is a tentative aim, not a delivery guarantee. This is a course demonstration, not the entire source specification's production MVP. Delivery status must be reported honestly; the foundation/internal draft-storage increment does not yet meet these goals.
 
 - Rally Poster visual direction with eight rotating demo pages.
 - Protected staff editing, playlist ordering and removal/archive.

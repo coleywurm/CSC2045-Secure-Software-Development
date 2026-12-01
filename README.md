@@ -2,7 +2,7 @@
 
 CSC2045 Secure Software Development course project.
 
-**Current milestone: application foundation and first tested domain rule.** The application starts and exposes a process-liveness endpoint. A pure scheduling-window function has automated unit tests, but it is not connected to a display or API yet. Signage playback, staff login, publishing, full scheduling, persistence and student submissions remain unimplemented. No production readiness is claimed.
+**Current milestone: foundation, scheduling rule and internal draft storage.** The web app still exposes only its foundation page and process-liveness endpoint. Internal SQLite code can validate, create and retrieve drafts, with persistence tested across reopening and a separate Node process. It is not connected to an API/display. Signage playback, staff login, editing/publishing, application-wired persistence and student submissions remain unimplemented. No production readiness is claimed. See docs/announcement-drafts.md for scope and limits.
 
 ## Prerequisites
 
@@ -67,7 +67,7 @@ The student approved Git author name Nicole and the account's GitHub no-reply em
 ## Next milestones
 
 1. Review the completed Fedora/Ubuntu container foundation evidence in docs/container-workflow.md:42 passing tests on each host, healthy non-root app runtime and cleanup. Database storage isolation must be added with SQLite.
-2. Review and publish the prepared GitHub Actions workflow, then verify an actual pull-request/checks/merge cycle. Local validation passed; no GitHub execution or public upload is claimed. See docs/automated-checks.md.
+2. GitHub Actions is active on main after reviewed PR#1 and passing branch/PR/post-merge checks. New increments still need their own reviewed publication and actual CI verification. See docs/automated-checks.md.
 3. Build agreed content, authorized draft/publish workflows and SQLite persistence incrementally.
 4. Add API/browser tests as those workflows exist.
 5. Deploy only after the environment/access plan is agreed and tested.
@@ -81,9 +81,9 @@ npm run check
 npm run audit:dependencies
 ```
 
-npm test runs the built-in Node test runner:42 unit cases currently cover one scheduling-window rule. npm run lint runs pinned ESLint10.16.0 with the repository's explicit small rule set. npm run check combines syntax, lint and unit checks. The dependency audit is separate and only identifies known reported package vulnerabilities. The prepared GitHub workflow runs installation, combined checks and the audit with read-only permissions; see docs/automated-checks.md for its findings policy, local evidence and remaining GitHub verification. npm run test:watch reruns unit tests while editing.
+npm test runs the built-in Node test runner:107 local cases currently cover scheduling eligibility, draft validation and isolated SQLite storage (including persistence across a separate Node process). Earlier hosted/container results covered42 cases; they do not automatically verify the new increment. npm run lint runs pinned ESLint10.16.0 with the repository's explicit small rule set. npm run check combines syntax, lint and unit checks. The dependency audit is separate and only identifies known reported package vulnerabilities. The GitHub workflow runs installation, combined checks and the audit with read-only permissions; see docs/automated-checks.md for its findings policy, local evidence and remaining GitHub verification. npm run test:watch reruns unit tests while editing.
 
-Use WebStorm's package.json run arrow beside test or check, just as for start. Tests run separately from the development server and require no server, database, VPN, real time delay or student data. They are not a full application/security audit. The earlier mockup checks are not tests of this new application's missing features.
+Use WebStorm's package.json run arrow beside test or check, just as for start. Tests run separately from the development server and require no running server, external database service, VPN, real-time delay or student data. SQLite integration tests create and remove isolated temporary database files. They are not a full application/security audit. The earlier mockup checks are not tests of this new application's missing features.
 
 Current locked dependencies install with lifecycle scripts suppressed. If future packages require build scripts, review that need and update the documented installation policy explicitly rather than enabling arbitrary scripts without review. See docs/testing-first-rule.md for the red-to-green evidence and coverage limits.
 
