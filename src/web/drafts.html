@@ -41,7 +41,7 @@
           <fieldset id="draft-fields" disabled>
             <legend class="visually-hidden">Announcement draft</legend>
             <label for="draft-type">Content type</label>
-            <select id="draft-type" name="contentType"><option value="announcement">Announcement</option><option value="countdown">Countdown</option><option value="hours">Lab hours</option><option value="rules">Lab rules</option></select>
+            <select id="draft-type" name="contentType"><option value="announcement">Announcement</option><option value="countdown">Countdown</option><option value="hours">Lab hours</option><option value="rules">Lab rules</option><option value="rankings">Team rankings</option><option value="signup">Sign-up information</option><option value="news-placeholder">News placeholder</option><option value="photo-placeholder">Photo placeholder</option></select>
             <div id="countdown-fields" hidden>
               <label for="draft-target">Countdown target (UTC)</label>
               <input id="draft-target" name="targetAt" type="datetime-local" step="0.001" disabled aria-describedby="target-help">
@@ -58,6 +58,28 @@
               <div id="rules-rows"></div>
               <button id="add-rules" type="button">Add rule</button>
               <button id="remove-rules" type="button" class="secondary">Remove last rule</button>
+            </section>
+            <section id="rankings-fields" hidden aria-label="Team rankings rows">
+              <p class="help">1–10 fictional teams in entered order, not live scores. Whole points 0–999999.</p>
+              <div id="rankings-rows"></div>
+              <button id="add-rankings" type="button">Add team</button>
+              <button id="remove-rankings" type="button" class="secondary">Remove last team</button>
+            </section>
+            <section id="signup-fields" hidden aria-label="Sign-up information steps">
+              <p class="help">1–3 sample steps directing readers to staff. No registration collection or destination connected.</p>
+              <div id="signup-rows"></div>
+              <button id="add-signup" type="button">Add step</button>
+              <button id="remove-signup" type="button" class="secondary">Remove last step</button>
+            </section>
+            <section id="news-placeholder-fields" hidden aria-label="Fictional news headlines">
+              <p class="help">1–3 fictional sample headlines. RSS NOT CONNECTED. No feed fetching or source URLs.</p>
+              <div id="news-placeholder-rows"></div>
+              <button id="add-news-placeholder" type="button">Add sample headline</button>
+              <button id="remove-news-placeholder" type="button" class="secondary">Remove last sample headline</button>
+            </section>
+            <section id="photo-placeholder-fields" hidden aria-label="Photo placeholder restrictions">
+              <p class="help">Uploads NOT CONNECTED. This is an illustrative/text placeholder, not a student photo. No files or submissions accepted.</p>
+              <div id="photo-placeholder-rows"></div>
             </section>
             <label for="draft-title">Title</label>
             <input id="draft-title" name="title" type="text" required maxlength="120" aria-describedby="title-help">

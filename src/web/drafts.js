@@ -24,7 +24,7 @@ function syncType() {
   information.show(contentType.value);
   const limit = INFORMATION_TYPES.includes(contentType.value) ? INFORMATION_LIMITS.introduction : 2000;
   body.maxLength = limit;
-  byId('body-help').textContent = `Maximum ${limit} characters. Plain text; hours/rules use this as a short introduction.`;
+  byId('body-help').textContent = `Maximum ${limit} characters. Plain text; structured screens use this as a short introduction.`;
 }
 const heading = byId('draft-heading');
 const versionNote = byId('draft-version');
@@ -89,7 +89,7 @@ async function request(path, { method = 'GET', data } = {}) {
     signal: AbortSignal.timeout(10_000),
     headers: ['POST', 'PUT'].includes(method)
       ? { 'content-type': 'application/json', 'x-csrf-token': csrfToken,
-        ...(path.endsWith('/publish') ? { 'x-publication-review-version': '3' } : {}) } : {},
+        ...(path.endsWith('/publish') ? { 'x-publication-review-version': '4' } : {}) } : {},
     body: data === undefined ? undefined : JSON.stringify(data),
   });
   if (!response.ok) {

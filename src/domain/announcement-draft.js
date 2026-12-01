@@ -54,7 +54,7 @@ export function validateAnnouncementDraft(input) {
     throw new TypeError('Only countdowns can have a target.');
   }
   if (INFORMATION_TYPES.includes(contentType)) {
-    if (input.body.length > INFORMATION_LIMITS.introduction) throw new RangeError('Hours/rules introduction must be at most 240 characters.');
+    if (input.body.length > INFORMATION_LIMITS.introduction) throw new RangeError('Structured introduction must be at most 240 characters.');
     draft.contentType = contentType;
     draft.contentData = validateInformationData(contentType, input.contentData);
   } else if (input.contentData !== undefined && input.contentData !== null) {

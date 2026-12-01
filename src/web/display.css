@@ -27,6 +27,7 @@ button:focus-visible { outline: 3px solid #ffd8e3; outline-offset: 5px; }
 .information table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: clamp(1.1rem, 2vw, 2rem); line-height: 1.5; }
 .information caption { text-align: left; font-size: 1rem; margin-bottom: 12px; }
 .information th, .information td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #e9c1cd; vertical-align: top; }
-.information ol { padding-left: 1.6em; font-size: clamp(1.2rem, 2vw, 2rem); line-height: 1.5; }
+.information ol, .information ul { padding-left: 1.6em; font-size: clamp(1.2rem, 2vw, 2rem); line-height: 1.5; }
 .information li { padding: 8px 0; }
+.photo-placeholder { border: 3px dashed #e9c1cd; padding: clamp(24px, 4vw, 64px); font-size: clamp(1.4rem, 3vw, 3rem); font-weight: 700; line-height: 1.5; text-align: center; }
 /* No transitions or motion; long content stays in normal, scrollable document flow. */

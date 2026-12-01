@@ -1,41 +1,53 @@
 import { INFORMATION_TYPES, validateInformationData } from './information-data.js';
 const signatures = new WeakMap();
+function element(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+const notices = {
+  hours: 'Course demo · Sample hours, not official operating information.',
+  rules: 'Course demo · Sample guidance, not official lab policy.',
+  rankings: 'Course demo · Fictional teams and staff-entered points, not official standings. Order as entered.',
+  signup: 'Course demo · Information only. No registration collection or destination is connected.',
+  'news-placeholder': 'Course demo · Fictional sample headlines. RSS NOT CONNECTED — placeholder only.',
+  'photo-placeholder': 'Course demo · Photo placeholder. Uploads NOT CONNECTED — no student photos or submissions accepted.',
+};
 /** Literal DOM only. Validate/build completely before changing the rendered fragment. */
 export function renderInformation(container, kind, input) {
   if (!INFORMATION_TYPES.includes(kind)) {
     if (container.childNodes.length) container.replaceChildren();
-    container.hidden = true;
-    signatures.delete(container);
-    return;
+    container.hidden = true; signatures.delete(container); return;
   }
   const data = validateInformationData(kind, input);
   const signature = JSON.stringify([kind, data]);
   if (signatures.get(container) === signature) return;
   const fragment = document.createDocumentFragment();
-  const notice = document.createElement('p');
-  notice.className = 'information-notice';
-  notice.textContent = kind === 'hours' ? 'Course demo · Sample hours, not official operating information.'
-    : 'Course demo · Sample guidance, not official lab policy.';
-  fragment.append(notice);
-  if (kind === 'hours') {
-    const table = document.createElement('table');
-    const caption = document.createElement('caption'); caption.textContent = 'Lab hours · Display text only'; table.append(caption);
-    const head = document.createElement('thead'); const headings = document.createElement('tr');
-    for (const text of ['Day / label', 'Hours']) {
-      const th = document.createElement('th'); th.scope = 'col'; th.textContent = text; headings.append(th);
+  const notice = element('p', notices[kind]); notice.className = 'information-notice'; fragment.append(notice);
+  if (kind === 'hours' || kind === 'rankings') {
+    const table = element('table');
+    table.append(element('caption', kind === 'hours' ? 'Lab hours · Display text only' : 'Sample team rankings · Entered order, not live scores'));
+    const head = element('thead'); const headings = element('tr');
+    for (const text of kind === 'hours' ? ['Day / label', 'Hours'] : ['Rank', 'Team', 'Points']) {
+      const th = element('th', text); th.scope = 'col'; headings.append(th);
     }
-    head.append(headings); table.append(head);
-    const body = document.createElement('tbody');
-    for (const row of data.rows) {
-      const tr = document.createElement('tr'); const label = document.createElement('th');
-      label.scope = 'row'; label.textContent = row.label;
-      const hours = document.createElement('td'); hours.textContent = row.hours;
-      tr.append(label, hours); body.append(tr);
-    }
+    head.append(headings); table.append(head); const body = element('tbody');
+    data.rows.forEach((row, index) => {
+      const tr = element('tr'); const label = element('th', kind === 'hours' ? row.label : String(index + 1));
+      label.scope = 'row'; tr.append(label);
+      if (kind === 'hours') tr.append(element('td', row.hours));
+      else { tr.append(element('td', row.team), element('td', String(row.points))); }
+      body.append(tr);
+    });
     table.append(body); fragment.append(table);
+  } else if (kind === 'photo-placeholder') {
+    const placeholder = element('div', 'PHOTO PLACEHOLDER · No images or uploads connected');
+    placeholder.className = 'photo-placeholder'; placeholder.setAttribute('role', 'img');
+    placeholder.setAttribute('aria-label', 'Illustrative placeholder only. No student photo.'); fragment.append(placeholder);
   } else {
-    const list = document.createElement('ol');
-    for (const rule of data.rules) { const li = document.createElement('li'); li.textContent = rule; list.append(li); }
+    const list = element(kind === 'news-placeholder' ? 'ul' : 'ol');
+    const entries = kind === 'rules' ? data.rules : kind === 'signup' ? data.steps : data.headlines;
+    for (const entry of entries) list.append(element('li', entry));
     fragment.append(list);
   }
   container.replaceChildren(fragment); container.hidden = false;

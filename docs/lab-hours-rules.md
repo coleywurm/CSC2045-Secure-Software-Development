@@ -1,5 +1,9 @@
 # Structured lab hours and rules — local checkpoint
 
+## Original scope and subsequent status
+
+Hours/rules subsequently passed both Docker hosts by student report and actual push46746189598/PR46746206360/post-main46747433600, then merged via separately approved PR#10 at2c8e833 (400Node/105Chromium). The newer local remaining-screen extension/versioned migration/protocol4 is described in remaining-demo-screens.md (443Node/131Chromium, host/CI pending). This document records the original hours/rules baseline.
+
 ## Scope and data
 
 The protected editor now offers Lab hours and Lab rules alongside Announcement/Countdown. Hours is1–7 ordered label/hours-text rows, including Closed if staff enters it. Rules is1–6 ordered plain-text entries. All information is explicitly labeled **course-demo sample data, not official hours or policy**. Hours are display labels, not recurring schedule calculations, live open/closed status, dated closure overrides or an inferred campus timezone.
@@ -8,7 +12,7 @@ Technical UTF16 bounds: label40, hours text80, rule120, title120, required short
 
 Only explicit version-matched publishing copies validated saved rows into the separate snapshot. Saved row/type edits stay private until republished. Complete review shows every saved entry in order plus title/intro/schedule and unchecked consent. Add/remove-last controls are bounded; typing/type changes invalidate review. Loading another record clears inactive structured defaults, and invalid incoming data cannot partially replace current typed fields. Session end clears rows and review.
 
-This increment is local/tested, not newly Docker/hosted verified or deployed. Previous countdown PR#9 merged aa44973 with actual main46732669570 passing359Node/87Chromium; those results do not cover this increment. No actual credentials/data or runtime database upgrade occurred; temporary synthetic fixtures/previews were removed.
+This original hours/rules increment is merged/verified as recorded above, not deployed. Previous countdown PR#9 merged aa44973 with actual main46732669570 passing359Node/87Chromium; those results do not cover this increment. No actual credentials/data or runtime database upgrade occurred; temporary synthetic fixtures/previews were removed.
 
 ## Contracts, compatibility and migration
 
@@ -34,4 +38,4 @@ Tests cover shared input/type/count/length/sparse/unknown-field limits, private 
 
 The first new browser run used an unsupported required-field assertion matcher; checking the native required property corrected the test without product changes. A self-review added sparse-array rejection before the final clean check. Three isolated scratch regressions actually failed expected assertions: removing migration transaction left a partial table, autosaving structured edits changed the public snapshot, and rendering rules as HTML lost literal markup. Root source remained passing. Synthetic hours desktop/rules narrow/full saved-review previews were inspected; consent stayed unchecked in the preview and temporary app/database removed. Targeted private-marker scans are not exhaustive audits.
 
-The student subsequently reports400passes/0failures in Docker Node/HTTP tests on BOTH Fedora and Ubuntu. Every transferred tracked build/source/test/helper/page file matched SHA256; no credentials, actual data, private operational documents, Git history or host dependencies were copied. These container outcomes are student reports, not independently captured full logs. Actual400Node/105Chromium hosted jobs remain pending. Docker runs Node/HTTP, not Chromium. Separate explicit code push/PR and later merge approval still required. Phase7 overall stays active, Phase8 pending; no real account/data/deployment or campus/privacy/production approval implied.
+The student subsequently reports400passes/0failures in Docker Node/HTTP tests on BOTH Fedora and Ubuntu. Every transferred tracked build/source/test/helper/page file matched SHA256; no credentials, actual data, private operational documents, Git history or host dependencies were copied. These container outcomes are student reports, not independently captured full logs. Actual400Node/105Chromium jobs subsequently passed as recorded above. New443Node/131Chromium remaining-screen jobs remain pending. Docker runs Node/HTTP, not Chromium. Separate explicit code push/PR and later merge approval still required. Phase7 overall stays active, Phase8 pending; no real account/data/deployment or campus/privacy/production approval implied.

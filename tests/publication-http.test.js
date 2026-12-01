@@ -376,3 +376,27 @@ test('invalid structured API data/intro/type fields cannot create drafts or publ
   ]) assert.equal((await staff.request('/staff/api/drafts', { method: 'POST', data: { ...input, ...extra } })).status, 400);
   assert.equal((await staff.request('/staff/api/drafts')).data.drafts.length, 0);
 });
+
+for (const [contentType, contentData] of Object.entries({
+  rankings: { rows: [{ team: 'Orbit', points: 0 }] }, signup: { steps: ['Talk to staff.'] },
+  'news-placeholder': { headlines: ['Fictional headline.'] }, 'photo-placeholder': {},
+})) {
+  test(`${contentType} API enforces protocol4/auth/CSRF and private snapshot separation`, async (t) => {
+    const f = await fixture(t); const staff = f.client(); await staff.login();
+    const data = { ...input, contentType, contentData };
+    assert.equal((await f.client().request('/staff/api/drafts', { method: 'POST', data })).status, 401);
+    const draft = await staff.create(data); const path = `/staff/api/drafts/${draft.id}/publish`;
+    const body = { version: 1, publicationVersion: 0 }; const headers = { 'x-publication-review-version': '4' };
+    assert.equal((await staff.request(path, { method: 'POST', headers, data: body, csrf: false })).status, 403);
+    assert.equal((await staff.request(path, { method: 'POST', headers: { 'x-publication-review-version': '3' }, data: body })).status, 400);
+    assert.equal((await staff.request(path, { method: 'POST', headers, data: body })).status, 200);
+    const publicFeed = await f.client().request('/api/display-feed');
+    assert.equal(publicFeed.headers['set-cookie'], undefined);
+    assert.deepEqual(publicFeed.data.items[0].contentData, contentData);
+    assert.deepEqual(Object.keys(publicFeed.data.items[0]).sort(), ['body', 'contentData', 'contentType', 'endsAt', 'id', 'startsAt', 'title']);
+    assert.equal((await staff.request(`/staff/api/drafts/${draft.id}`, { method: 'PUT', data: { ...data, body: 'Private new intro.', version: 1 } })).status, 200);
+    assert.equal((await f.client().request('/api/display-feed')).data.items[0].body, input.body);
+    assert.equal((await staff.request(path, { method: 'POST', headers, data: { version: 1, publicationVersion: 1 } })).status, 409);
+    assert.equal((await staff.request(path, { method: 'POST', headers, data: { version: 2, publicationVersion: 1, contentData } })).status, 400);
+  });
+}
