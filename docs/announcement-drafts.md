@@ -22,7 +22,7 @@ This uses Node24.22.3's built-in `node:sqlite` `DatabaseSync`, avoiding an addit
 
 Operations are synchronous and can block the event loop; acceptable for this small internal increment, not a claim of production scalability. Database filesystem permissions and protected parent directories must be reviewed before real runtime storage is created. No real student data or demonstration database has been created by this increment.
 
-Each integration test creates its own temporary directory/database and closes/removes it afterward. Tests never read a database path from environment variables or use shared demo storage. Container tests can create these files in their private disposable `/tmp`; execution of these NEW tests inside containers is still pending. The earlier42-case container verification does not cover this increment automatically. Separate persistent demo storage, restart wiring in the web app, backup/restore and container volume configuration remain later work.
+Each integration test creates its own temporary directory/database and closes/removes it afterward. Tests never read a database path from environment variables or use shared demo storage. Container tests create these files in their private disposable `/tmp`. The student reports the new Compose test build/run completed with107passes/0failures on both Fedora and Ubuntu. These are observed student-run results, not independently captured full container logs. The earlier42-case container verification does not cover this increment automatically. Separate persistent demo storage, restart wiring in the web app, backup/restore and container volume configuration remain later work.
 
 ## Verification observed locally
 
@@ -42,4 +42,6 @@ node --test tests/announcement-draft.test.js
 node --test tests/announcement-draft-store.test.js
 ```
 
-Actual GitHub checks, new container execution and a user-facing demonstration of this increment are still pending. No public upload or deployment is implied by local verification.
+The student subsequently reports `sudo docker compose --profile test run --build --rm --no-deps test` completed on both Fedora and Ubuntu with107passes/0failures per host. All required build/source/test files were transferred to a fresh Ubuntu verification folder over strictly checked SSH, and SHA256 checksums matched for every transferred file. No host dependencies, Git history, private operational documents or credentials were copied. Disposable test databases are removed by test cleanup; the Compose `--rm` command removes the test container, while source files and image/cache remain. This did not start an app service or create persistent demo storage.
+
+Actual GitHub checks and a user-facing demonstration of this increment remain pending. No public upload or deployment is implied by this verification.
