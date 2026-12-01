@@ -342,3 +342,37 @@ test('published countdown survives fresh app while sessions do not; withdrawal p
   assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
   assert.equal((await staff.request(`/staff/api/drafts/${draft.id}`)).data.targetAt, 2000);
 });
+
+for (const kind of ['hours', 'rules']) {
+  test(`${kind} API requires full review protocol and publishes only saved ordered information`, async (t) => {
+    const f = await fixture(t); const staff = f.client(); await staff.login();
+    const contentData = kind === 'hours' ? { rows: [{ label: 'Monday', hours: 'Closed' }] } : { rules: ['Respect every player.', 'Ask staff.'] };
+    const data = { ...input, contentType: kind, contentData };
+    assert.equal((await f.client().request('/staff/api/drafts', { method: 'POST', data })).status, 401);
+    assert.equal((await staff.request('/staff/api/drafts', { method: 'POST', data, csrf: false })).status, 403);
+    const draft = await staff.create(data); const path = `/staff/api/drafts/${draft.id}/publish`;
+    const action = { version: 1, publicationVersion: 0 };
+    assert.equal((await staff.request(path, { method: 'POST', headers: countdownHeaders, data: action })).status, 400);
+    assert.equal((await staff.request(path, { method: 'POST', headers: { 'x-publication-review-version': '3' }, data: action })).status, 200);
+    const response = await f.client().request('/api/display-feed');
+    assert.equal(response.headers['set-cookie'], undefined); assert.equal(response.data.serverNow, 100);
+    assert.deepEqual(response.data.items[0].contentData, contentData);
+    assert.deepEqual(Object.keys(response.data.items[0]).sort(), ['body', 'contentData', 'contentType', 'endsAt', 'id', 'startsAt', 'title']);
+    const changed = kind === 'hours' ? { rows: [{ label: 'Tuesday', hours: 'Private hours.' }] } : { rules: ['Private rule.'] };
+    assert.equal((await staff.request(`/staff/api/drafts/${draft.id}`, { method: 'PUT', data: { ...data, contentData: changed, version: 1 } })).status, 200);
+    assert.deepEqual((await f.client().request('/api/display-feed')).data.items[0].contentData, contentData);
+    assert.equal((await staff.request(path, { method: 'POST', headers: { 'x-publication-review-version': '3' }, data: { ...action, contentData: changed } })).status, 400);
+    assert.equal((await staff.request(path, { method: 'POST', headers: { 'x-publication-review-version': '3' }, data: { version: 1, publicationVersion: 1 } })).status, 409);
+  });
+}
+test('invalid structured API data/intro/type fields cannot create drafts or public copies', async (t) => {
+  const f = await fixture(t); const staff = f.client(); await staff.login();
+  for (const extra of [
+    { contentType: 'hours', contentData: { rows: [] } },
+    { contentType: 'rules', contentData: { rules: Array(7).fill('Rule') } },
+    { contentType: 'hours', contentData: { rows: [{ label: 'Mon', hours: 'Closed', private: true }] } },
+    { contentType: 'rules', body: 'B'.repeat(241), contentData: { rules: ['Rule'] } },
+    { contentType: 'rules', targetAt: 0, contentData: { rules: ['Rule'] } },
+  ]) assert.equal((await staff.request('/staff/api/drafts', { method: 'POST', data: { ...input, ...extra } })).status, 400);
+  assert.equal((await staff.request('/staff/api/drafts')).data.drafts.length, 0);
+});

@@ -1,3 +1,4 @@
+import { renderInformation } from './information-view.js';
 import { parseDisplayFeed } from './display-feed-model.js';
 import { AnnouncementPlaylist } from './announcement-playlist.js';
 import { estimateServerTime, formatCountdown } from './countdown.js';
@@ -59,6 +60,7 @@ function render() {
   if (!item) return;
   setText(title, item.title);
   setText(body, item.body);
+  renderInformation(document.querySelector('#display-information'), item.contentType, item.contentData);
   panel.hidden = false;
   setText(status, `Item ${playlist.index + 1} of ${playlist.length}. ${playlist.playing ? 'Automatic rotation enabled.' : 'Rotation paused.'}`);
   controls();
@@ -83,6 +85,7 @@ function clearDisplay(message) {
   cancelRotation();
   controls();
   panel.hidden = true;
+  renderInformation(document.querySelector('#display-information'), null);
   setText(title, '');
   setText(body, '');
   setText(status, message);

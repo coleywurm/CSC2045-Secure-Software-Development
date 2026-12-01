@@ -1,3 +1,5 @@
+import { upgradeInformationSchema } from './information-schema.js';
+import { validateInformationData } from '../web/information-data.js';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { isWithinDisplayWindow } from '../domain/display-window.js';
@@ -26,11 +28,13 @@ function requireDraftId(id) {
 
 const SELECT_FIELDS = `id, title, body, starts_at AS startsAt, ends_at AS endsAt,
   created_at AS createdAt, updated_at AS updatedAt, version,
-  content_type AS contentType, target_at AS targetAt`;
+  content_type AS contentType, target_at AS targetAt, content_data AS contentData`;
 
 function contentView(row) {
-  const { contentType, targetAt, ...base } = row;
-  return contentType === 'announcement' ? base : { ...base, contentType, targetAt };
+  const { contentType, targetAt, contentData, ...base } = row;
+  if (contentType === 'announcement') return base;
+  if (contentType === 'countdown') return { ...base, contentType, targetAt };
+  return { ...base, contentType, contentData: validateInformationData(contentType, JSON.parse(contentData)) };
 }
 
 /** Persistence only: callers must authorize access before exposing it. */
@@ -100,6 +104,7 @@ export class AnnouncementDraftStore {
                 AND target_at BETWEEN -8640000000000000 AND 8640000000000000))`);
         }
       }
+      upgradeInformationSchema(this.#database);
       });
     } catch (error) {
       this.#database.close();
@@ -113,10 +118,11 @@ export class AnnouncementDraftStore {
     if (!isStoredTimestamp(timestamp)) throw new TypeError('Clock returned an invalid timestamp.');
     const result = this.#database.prepare(`
       INSERT INTO announcement_drafts
-        (title, body, starts_at, ends_at, created_at, updated_at, content_type, target_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        (title, body, starts_at, ends_at, created_at, updated_at, content_type, target_at, content_data)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(draft.title, draft.body, draft.startsAt, draft.endsAt, timestamp, timestamp,
-      draft.contentType ?? 'announcement', draft.targetAt ?? null);
+      draft.contentType ?? 'announcement', draft.targetAt ?? null,
+      draft.contentData ? JSON.stringify(draft.contentData) : null);
     return this.get(Number(result.lastInsertRowid));
   }
 
@@ -131,7 +137,7 @@ export class AnnouncementDraftStore {
         || expectedVersion === Number.MAX_SAFE_INTEGER) {
       throw new TypeError('A valid draft version is required.');
     }
-    if (input?.contentType === undefined && this.get(id)?.contentType === 'countdown') {
+    if (input?.contentType === undefined && this.get(id)?.contentType !== undefined) {
       throw new TypeError('Reload the editor: structured edits require an explicit content type.');
     }
     const draft = validateAnnouncementDraft(input);
@@ -139,10 +145,11 @@ export class AnnouncementDraftStore {
     if (!isStoredTimestamp(timestamp)) throw new TypeError('Clock returned an invalid timestamp.');
     const result = this.#database.prepare(`
       UPDATE announcement_drafts SET title = ?, body = ?, starts_at = ?, ends_at = ?,
-        updated_at = MAX(updated_at, ?), version = version + 1, content_type = ?, target_at = ?
+        updated_at = MAX(updated_at, ?), version = version + 1, content_type = ?, target_at = ?, content_data = ?
       WHERE id = ? AND version = ?
     `).run(draft.title, draft.body, draft.startsAt, draft.endsAt, timestamp,
-      draft.contentType ?? 'announcement', draft.targetAt ?? null, id, expectedVersion);
+      draft.contentType ?? 'announcement', draft.targetAt ?? null,
+      draft.contentData ? JSON.stringify(draft.contentData) : null, id, expectedVersion);
     if (result.changes === 0) {
       if (this.get(id)) throw new DraftConflictError();
       return null;
@@ -204,28 +211,32 @@ export class AnnouncementDraftStore {
       if (draft.version !== expectedDraftVersion || state.publicationVersion !== expectedPublicationVersion) {
         throw new PublicationConflictError();
       }
-      if (draft.contentType === 'countdown' && reviewVersion !== 2) {
+      if (draft.contentType === 'countdown' && ![2, 3].includes(reviewVersion)) {
         throw new TypeError('Reload the editor: countdown-aware publication review is required.');
+      }
+      if (['hours', 'rules'].includes(draft.contentType) && reviewVersion !== 3) {
+        throw new TypeError('Reload the editor: complete hours/rules publication review is required.');
       }
       // Revalidate the stored saved version; never accept caller-supplied content here.
       const snapshot = validateAnnouncementDraft({
         title: draft.title, body: draft.body, startsAt: draft.startsAt, endsAt: draft.endsAt,
-        contentType: draft.contentType, targetAt: draft.targetAt,
+        contentType: draft.contentType, targetAt: draft.targetAt, contentData: draft.contentData,
       });
       const timestamp = this.#publicationTime(state);
       this.#database.prepare(`
         INSERT INTO announcement_publications
           (draft_id, public_id, source_version, publication_version, is_active,
-            title, body, starts_at, ends_at, published_at, withdrawn_at, content_type, target_at)
-        VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, NULL, ?, ?)
+            title, body, starts_at, ends_at, published_at, withdrawn_at, content_type, target_at, content_data)
+        VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
         ON CONFLICT(draft_id) DO UPDATE SET source_version = excluded.source_version,
           publication_version = excluded.publication_version, is_active = 1,
           title = excluded.title, body = excluded.body, starts_at = excluded.starts_at,
           ends_at = excluded.ends_at, published_at = excluded.published_at, withdrawn_at = NULL,
-          content_type = excluded.content_type, target_at = excluded.target_at
+          content_type = excluded.content_type, target_at = excluded.target_at, content_data = excluded.content_data
       `).run(id, state.publicId ?? randomUUID(), draft.version, state.publicationVersion + 1,
         snapshot.title, snapshot.body, snapshot.startsAt, snapshot.endsAt, timestamp,
-        snapshot.contentType ?? 'announcement', snapshot.targetAt ?? null);
+        snapshot.contentType ?? 'announcement', snapshot.targetAt ?? null,
+        snapshot.contentData ? JSON.stringify(snapshot.contentData) : null);
       return this.publicationStatus(id);
     });
   }
@@ -256,7 +267,7 @@ export class AnnouncementDraftStore {
     // Filter before LIMIT so future/expired rows cannot crowd out eligible ones.
     const rows = this.#database.prepare(`SELECT public_id AS id, title, body,
       starts_at AS startsAt, ends_at AS endsAt, content_type AS contentType,
-      target_at AS targetAt FROM announcement_publications
+      target_at AS targetAt, content_data AS contentData FROM announcement_publications
       WHERE is_active = 1 AND (starts_at IS NULL OR starts_at <= ?)
         AND (ends_at IS NULL OR ends_at > ?) ORDER BY draft_id ASC LIMIT 100`).all(now, now);
     return { serverNow: now, limit: 100,

@@ -1,3 +1,5 @@
+import { renderInformation } from '/display-assets/information-view.js';
+
 export function createPublicationControls({
   request, loadCsrf, announce, getDraft, isDirty, isAllowed,
   onBusy, handleError, errorStatus, onUnconfirmed,
@@ -29,6 +31,7 @@ export function createPublicationControls({
     review = null;
     consent.checked = false;
     preview.hidden = true;
+    renderInformation(byId('publication-review-information'), null);
     confirm.disabled = true;
     for (const id of ['publication-review-title', 'publication-review-body', 'publication-review-schedule', 'publication-review-type']) {
       byId(id).textContent = '';
@@ -93,7 +96,9 @@ export function createPublicationControls({
     byId('publication-review-schedule').textContent = `Starts: ${time(draft.startsAt)} · Ends: ${time(draft.endsAt)} (UTC)`;
     byId('publication-review-type').textContent = draft.contentType === 'countdown'
       ? `Countdown · Target (UTC): ${new Date(draft.targetAt).toISOString()} · At zero: Countdown complete`
-      : 'Announcement · No countdown target';
+      : draft.contentType === 'hours' ? 'Lab hours · Display text only'
+        : draft.contentType === 'rules' ? 'Lab rules · Sample guidance' : 'Announcement · No countdown target';
+    renderInformation(byId('publication-review-information'), draft.contentType, draft.contentData);
     consent.checked = false;
     preview.hidden = false;
     setBusy(false);

@@ -1,3 +1,4 @@
+import { INFORMATION_TYPES, INFORMATION_LIMITS, validateInformationData } from './information-data.js';
 // Public JSON contract only. No staff views, browser storage or HTML generation.
 const ITEM_FIELDS = ['id', 'title', 'body', 'startsAt', 'endsAt'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -23,7 +24,9 @@ export function parseDisplayFeed(value) {
   const seen = new Set();
   return value.items.map((item) => {
     const countdown = item?.contentType === 'countdown';
-    const fields = countdown ? [...ITEM_FIELDS, 'contentType', 'targetAt'] : ITEM_FIELDS;
+    const information = INFORMATION_TYPES.includes(item?.contentType);
+    const fields = countdown ? [...ITEM_FIELDS, 'contentType', 'targetAt']
+      : information ? [...ITEM_FIELDS, 'contentType', 'contentData'] : ITEM_FIELDS;
     if (!exactFields(item, fields) || typeof item.id !== 'string' || !UUID.test(item.id)
         || seen.has(item.id) || !validText(item.title, 120) || !validText(item.body, 2000)
         || !validTime(item.startsAt) || !validTime(item.endsAt)
@@ -33,6 +36,10 @@ export function parseDisplayFeed(value) {
     }
     seen.add(item.id);
     const result = { id: item.id, title: item.title, body: item.body, startsAt: item.startsAt, endsAt: item.endsAt };
+    if (information) {
+      if (item.body.length > INFORMATION_LIMITS.introduction) throw new TypeError('Invalid information introduction.');
+      return { ...result, contentType: item.contentType, contentData: validateInformationData(item.contentType, item.contentData) };
+    }
     return countdown ? { ...result, contentType: 'countdown', targetAt: item.targetAt } : result;
   });
 }

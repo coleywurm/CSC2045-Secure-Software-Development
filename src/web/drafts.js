@@ -1,3 +1,5 @@
+import { createInformationEditor } from '/staff/information-editor.js';
+import { INFORMATION_TYPES, INFORMATION_LIMITS } from '/display-assets/information-data.js';
 import { createPublicationControls } from '/staff/publication-controls.js';
 
 const byId = (id) => document.getElementById(id);
@@ -12,12 +14,17 @@ const startsAt = byId('draft-start');
 const endsAt = byId('draft-end');
 const contentType = byId('draft-type');
 const targetAt = byId('draft-target');
+const information = createInformationEditor();
 function syncType() {
   const countdown = contentType.value === 'countdown';
   byId('countdown-fields').hidden = !countdown;
   targetAt.disabled = !countdown;
   targetAt.required = countdown;
   if (!countdown) targetAt.value = '';
+  information.show(contentType.value);
+  const limit = INFORMATION_TYPES.includes(contentType.value) ? INFORMATION_LIMITS.introduction : 2000;
+  body.maxLength = limit;
+  byId('body-help').textContent = `Maximum ${limit} characters. Plain text; hours/rules use this as a short introduction.`;
 }
 const heading = byId('draft-heading');
 const versionNote = byId('draft-version');
@@ -49,7 +56,8 @@ const publications = createPublicationControls({
       return title.value !== current.title || body.value !== current.body
         || readTime(startsAt) !== current.startsAt || readTime(endsAt) !== current.endsAt
         || contentType.value !== (current.contentType ?? 'announcement')
-        || readTime(targetAt) !== (current.targetAt ?? null);
+        || readTime(targetAt) !== (current.targetAt ?? null)
+        || JSON.stringify(information.read(contentType.value)) !== JSON.stringify(current.contentData);
     } catch { return true; }
   },
   isAllowed: () => verified && !saveUnconfirmed,
@@ -81,7 +89,7 @@ async function request(path, { method = 'GET', data } = {}) {
     signal: AbortSignal.timeout(10_000),
     headers: ['POST', 'PUT'].includes(method)
       ? { 'content-type': 'application/json', 'x-csrf-token': csrfToken,
-        ...(path.endsWith('/publish') ? { 'x-publication-review-version': '2' } : {}) } : {},
+        ...(path.endsWith('/publish') ? { 'x-publication-review-version': '3' } : {}) } : {},
     body: data === undefined ? undefined : JSON.stringify(data),
   });
   if (!response.ok) {
@@ -112,6 +120,7 @@ function renderList() {
 }
 function resetDraft() {
   form.reset();
+  information.reset();
   syncType();
   current = null;
   hasEditorState = true;
@@ -144,12 +153,14 @@ function selectDraft(draft) {
   const start = formatTime(draft.startsAt);
   const end = formatTime(draft.endsAt);
   const kind = draft.contentType === undefined ? 'announcement' : draft.contentType;
-  if (!['announcement', 'countdown'].includes(kind)
+  if (!['announcement', 'countdown', ...INFORMATION_TYPES].includes(kind)
       || (kind === 'countdown' && !Number.isSafeInteger(draft.targetAt))
-      || (kind === 'announcement' && draft.targetAt !== undefined && draft.targetAt !== null)) throw new Error('Invalid content response.');
+      || (kind !== 'countdown' && draft.targetAt !== undefined && draft.targetAt !== null)) throw new Error('Invalid content response.');
   const target = formatTime(draft.targetAt ?? null);
+  const applyInformation = information.prepare(kind, draft.contentData);
   contentType.value = kind;
   targetAt.value = target;
+  applyInformation();
   syncType();
   startsAt.value = start;
   endsAt.value = end;
@@ -253,6 +264,8 @@ form.addEventListener('submit', async (event) => {
   try {
     const input = { title: title.value, body: body.value, startsAt: readTime(startsAt), endsAt: readTime(endsAt),
       contentType: contentType.value, targetAt: readTime(targetAt) };
+    try { input.contentData = information.read(input.contentType); }
+    catch (error) { throw new InputError(error.message); }
     if (input.contentType === 'countdown' && input.targetAt === null) throw new InputError('Enter a countdown target in UTC.');
     if (!input.title.trim() || !input.body.trim()) throw new InputError('Title and announcement text must not be blank.');
     if (input.startsAt !== null && input.endsAt !== null && input.endsAt <= input.startsAt) {

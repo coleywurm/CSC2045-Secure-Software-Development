@@ -1,6 +1,8 @@
+import { INFORMATION_TYPES, INFORMATION_LIMITS, validateInformationData } from '../web/information-data.js';
+
 export const DRAFT_LIMITS = Object.freeze({ title: 120, body: 2000 });
 const MAX_TIMESTAMP = 8_640_000_000_000_000;
-const INPUT_FIELDS = new Set(['title', 'body', 'startsAt', 'endsAt', 'contentType', 'targetAt']);
+const INPUT_FIELDS = new Set(['title', 'body', 'startsAt', 'endsAt', 'contentType', 'targetAt', 'contentData']);
 
 export function isStoredTimestamp(value) {
   return Number.isSafeInteger(value) && Math.abs(value) <= MAX_TIMESTAMP;
@@ -41,15 +43,22 @@ export function validateAnnouncementDraft(input) {
     throw new RangeError('End must be later than start.');
   }
   const contentType = input.contentType === undefined ? 'announcement' : input.contentType;
-  if (!['announcement', 'countdown'].includes(contentType)) {
-    throw new TypeError('Content type must be announcement or countdown.');
+  if (!['announcement', 'countdown', ...INFORMATION_TYPES].includes(contentType)) {
+    throw new TypeError('Unsupported content type.');
   }
   if (contentType === 'countdown') {
     if (!isStoredTimestamp(input.targetAt)) throw new TypeError('Countdown requires an integer UTC target.');
     draft.contentType = contentType;
     draft.targetAt = input.targetAt;
   } else if (input.targetAt !== undefined && input.targetAt !== null) {
-    throw new TypeError('Announcements cannot have a countdown target.');
+    throw new TypeError('Only countdowns can have a target.');
+  }
+  if (INFORMATION_TYPES.includes(contentType)) {
+    if (input.body.length > INFORMATION_LIMITS.introduction) throw new RangeError('Hours/rules introduction must be at most 240 characters.');
+    draft.contentType = contentType;
+    draft.contentData = validateInformationData(contentType, input.contentData);
+  } else if (input.contentData !== undefined && input.contentData !== null) {
+    throw new TypeError('This content type cannot carry information rows.');
   }
   return draft;
 }
