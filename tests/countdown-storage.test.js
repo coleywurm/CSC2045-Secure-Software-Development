@@ -46,15 +46,23 @@ test('display window and countdown target are independent; withdrawal retains th
   assert.equal(store.displayFeed().length, 0); assert.equal(store.get(draft.id).targetAt, 0);
 });
 function legacy(f) {
-  const store = f.open();
-  const saved = store.create({ title: 'Earlier approved announcement', body: 'Synthetic legacy public text.' });
-  store.publish(saved.id, 1, 0);
-  store.create({ title: 'Earlier private announcement', body: 'Never published.' });
-  f.close(store);
+  // Genuine pre-countdown fixture, not reverse alterations of today's schema.
   const old = new DatabaseSync(f.filename);
-  for (const table of ['announcement_drafts', 'announcement_publications']) {
-    old.exec(`ALTER TABLE ${table} DROP COLUMN target_at; ALTER TABLE ${table} DROP COLUMN content_type;`);
-  }
+  old.exec(`CREATE TABLE announcement_drafts (
+    id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL,
+    starts_at INTEGER, ends_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1 CHECK(version > 0)) STRICT;
+    CREATE TABLE announcement_publications (
+    draft_id INTEGER PRIMARY KEY REFERENCES announcement_drafts(id), public_id TEXT NOT NULL UNIQUE,
+    source_version INTEGER NOT NULL, publication_version INTEGER NOT NULL, is_active INTEGER NOT NULL,
+    title TEXT NOT NULL, body TEXT NOT NULL, starts_at INTEGER, ends_at INTEGER,
+    published_at INTEGER NOT NULL, withdrawn_at INTEGER) STRICT;
+    INSERT INTO announcement_drafts VALUES (1,'Earlier approved announcement','Synthetic legacy public text.',NULL,NULL,1000,1000,1);
+    INSERT INTO announcement_drafts VALUES (2,'Earlier private announcement','Never published.',NULL,NULL,1000,1000,1);
+    INSERT INTO announcement_publications VALUES (1,'577bef84-63ba-4a97-a6cd-a4119d4ff165',1,1,1,
+      'Earlier approved announcement','Synthetic legacy public text.',NULL,NULL,1000,NULL);`);
+  const saved = { id: 1, title: 'Earlier approved announcement', body: 'Synthetic legacy public text.',
+    startsAt: null, endsAt: null, createdAt: 1000, updatedAt: 1000, version: 1 };
   return { old, saved };
 }
 test('additive migration preserves old snapshots/drafts and never publishes private rows', (t) => {

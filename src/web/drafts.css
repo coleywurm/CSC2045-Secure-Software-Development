@@ -16,6 +16,10 @@ select { width: 100%; padding: 12px; font: inherit; background: #0c1717; color: 
 .plain-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .consent { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
 .consent input { width: 22px; min-height: 22px; height: 22px; flex: 0 0 22px; margin-top: 3px; }
+.information-row { padding: 12px; margin-bottom: 12px; border: 1px solid #526763; }
+.information table { width: 100%; table-layout: fixed; border-collapse: collapse; overflow-wrap: anywhere; }
+.information th, .information td { padding: 10px; text-align: left; vertical-align: top; border-bottom: 1px solid #526763; }
+.information li { padding: 8px 0; overflow-wrap: anywhere; }
 @media (max-width: 680px) {
   .workspace { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   input[type="datetime-local"] { font-size: .875rem; min-width: 0; }

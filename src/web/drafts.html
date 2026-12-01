@@ -41,12 +41,24 @@
           <fieldset id="draft-fields" disabled>
             <legend class="visually-hidden">Announcement draft</legend>
             <label for="draft-type">Content type</label>
-            <select id="draft-type" name="contentType"><option value="announcement">Announcement</option><option value="countdown">Countdown</option></select>
+            <select id="draft-type" name="contentType"><option value="announcement">Announcement</option><option value="countdown">Countdown</option><option value="hours">Lab hours</option><option value="rules">Lab rules</option></select>
             <div id="countdown-fields" hidden>
               <label for="draft-target">Countdown target (UTC)</label>
               <input id="draft-target" name="targetAt" type="datetime-local" step="0.001" disabled aria-describedby="target-help">
               <p id="target-help" class="help">Required for countdowns. This is UTC, not your computer's timezone. Reaching zero shows “Countdown complete”; it does not publish or withdraw the item.</p>
             </div>
+            <section id="hours-fields" hidden aria-label="Lab hours rows">
+              <p class="help">1–7 ordered sample display rows. No live open/closed calculations or inferred timezone.</p>
+              <div id="hours-rows"></div>
+              <button id="add-hours" type="button">Add hours row</button>
+              <button id="remove-hours" type="button" class="secondary">Remove last hours row</button>
+            </section>
+            <section id="rules-fields" hidden aria-label="Lab rules list">
+              <p class="help">1–6 ordered sample rules, up to 120 characters each. Not approved campus policy.</p>
+              <div id="rules-rows"></div>
+              <button id="add-rules" type="button">Add rule</button>
+              <button id="remove-rules" type="button" class="secondary">Remove last rule</button>
+            </section>
             <label for="draft-title">Title</label>
             <input id="draft-title" name="title" type="text" required maxlength="120" aria-describedby="title-help">
             <p id="title-help" class="help">Maximum 120 characters. Plain text only.</p>
@@ -79,6 +91,7 @@
               <p id="publication-review-body" class="plain-text"></p>
               <p id="publication-review-schedule" class="help"></p>
               <p id="publication-review-type" class="help"></p>
+              <div id="publication-review-information" class="information" hidden></div>
               <p>This makes this saved copy available without staff login when its schedule is eligible. It replaces any current copy immediately; a future or expired schedule can leave it out of the feed. It does not publish unsaved form text.</p>
               <label class="consent" for="publication-consent">
                 <input id="publication-consent" type="checkbox">

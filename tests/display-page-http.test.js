@@ -17,6 +17,8 @@ for (const [path, mime] of [
   ['/display-assets/display-feed-model.js', '(text|application)/javascript'],
   ['/display-assets/announcement-playlist.js', '(text|application)/javascript'],
   ['/display-assets/countdown.js', '(text|application)/javascript'],
+  ['/display-assets/information-data.js', '(text|application)/javascript'],
+  ['/display-assets/information-view.js', '(text|application)/javascript'],
 ]) {
   test(`anonymous fixed asset ${path} has restrictive headers and no session`, async (t) => {
     const origin = await fixture(t);

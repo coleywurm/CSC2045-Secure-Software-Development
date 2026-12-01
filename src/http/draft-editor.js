@@ -29,6 +29,7 @@ export function createDraftEditorRouter(store) {
   for (const [route, filename] of [
     ['/drafts', 'drafts.html'], ['/drafts.js', 'drafts.js'], ['/drafts.css', 'drafts.css'],
     ['/publication-controls.js', 'publication-controls.js'],
+    ['/information-editor.js', 'information-editor.js'],
   ]) {
     router.get(route, (_request, response) => sendDemoAsset(response, filename));
   }
@@ -52,7 +53,7 @@ export function createDraftEditorRouter(store) {
   router.post('/api/drafts/:id/publish', express.json({ limit: '2kb' }), requireJson, (request, response) => {
     requireActionFields(request.body, ['version', 'publicationVersion']);
     const state = store.publish(parseId(request.params.id), request.body.version, request.body.publicationVersion,
-      request.get('x-publication-review-version') === '2' ? 2 : 1);
+      ['2', '3'].includes(request.get('x-publication-review-version')) ? Number(request.get('x-publication-review-version')) : 1);
     if (!state) return response.status(404).json({ error: 'Draft not found.' });
     response.json(state);
   });
