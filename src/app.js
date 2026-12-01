@@ -1,7 +1,13 @@
 import express from 'express';
 import { createDemoAuth } from './auth/demo-auth.js';
+import { validateDemoAuthConfig } from './auth/demo-config.js';
+import { openDemoDraftStore } from './storage/demo-database.js';
+import { createDraftEditorRouter } from './http/draft-editor.js';
 
-export function createApp({ demoAuth = null, now = Date.now } = {}) {
+export function createApp({ demoAuth = null, now = Date.now, draftDatabasePath = null } = {}) {
+  if (draftDatabasePath !== null && demoAuth === null) {
+    throw new TypeError('Draft storage requires explicitly configured demo authentication.');
+  }
   const app = express();
   app.disable('x-powered-by');
 
@@ -13,14 +19,29 @@ export function createApp({ demoAuth = null, now = Date.now } = {}) {
   });
 
   if (demoAuth !== null) {
-    const auth = createDemoAuth(demoAuth, { now });
-    app.locals.closeDemoAuth = auth.close;
+    const config = validateDemoAuthConfig(demoAuth); // Validate before opening any database.
+    const store = draftDatabasePath === null ? null : openDemoDraftStore(draftDatabasePath, { now });
+    let auth;
+    try {
+      auth = createDemoAuth(config, { now, staffRouter: store ? createDraftEditorRouter(store) : null });
+    } catch (error) {
+      store?.close();
+      throw error;
+    }
+    let closed = false;
+    app.locals.closeResources = () => {
+      if (closed) return;
+      closed = true;
+      auth.close();
+      store?.close();
+    };
+    app.locals.closeDemoAuth = app.locals.closeResources; // Existing test/preview cleanup contract.
     app.use(auth.router);
   }
 
   app.get('/', (_request, response) => {
     response.type('text/plain').send(
-      'PCC E-Sports Digital Signage\nFresh application foundation. Signage features are not implemented yet.\n',
+      'PCC E-Sports Digital Signage\nFresh application foundation. Public signage playback is not implemented yet.\n',
     );
   });
 

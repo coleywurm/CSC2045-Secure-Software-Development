@@ -3,7 +3,7 @@ import session from 'express-session';
 import createMemoryStore from 'memorystore';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
-import { fileURLToPath, URL } from 'node:url';
+import { sendDemoAsset } from '../http/demo-assets.js';
 import { validateDemoAuthConfig } from './demo-config.js';
 import { verifyPassword } from './password.js';
 
@@ -12,8 +12,6 @@ export const LOGIN_WINDOW_MS = 5 * 60 * 1000;
 const COOKIE_NAME = 'pcc.demo.sid';
 const COOKIE_OPTIONS = Object.freeze({ path: '/', httpOnly: true, sameSite: 'strict', secure: false });
 const MemoryStore = createMemoryStore(session);
-const WEB_DIRECTORY = fileURLToPath(new URL('../web/', import.meta.url));
-const PAGE_POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
 export function permitsDemoRequest({ peer, host, origin, fetchSite }, config) {
   return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer)
@@ -34,8 +32,9 @@ function validToken(supplied, expected) {
   return timingSafeEqual(Buffer.from(supplied, 'hex'), Buffer.from(expected, 'hex'));
 }
 
-export function createDemoAuth(configuration, { now = Date.now } = {}) {
+export function createDemoAuth(configuration, { now = Date.now, staffRouter = null } = {}) {
   const config = validateDemoAuthConfig(configuration);
+  if (staffRouter !== null && typeof staffRouter !== 'function') throw new TypeError('Invalid staff router.');
   const store = new MemoryStore({ max: 100, checkPeriod: 60_000, ttl: DEMO_SESSION_MS });
   const router = express.Router();
   let attempts = [];
@@ -64,15 +63,23 @@ export function createDemoAuth(configuration, { now = Date.now } = {}) {
     cookie: { ...COOKIE_OPTIONS, maxAge: DEMO_SESSION_MS },
   }));
 
+  const loginRequired = (request, response) => {
+    const path = request.originalUrl.split('?')[0];
+    if (request.method === 'GET' && /^\/staff\/drafts\/?$/i.test(path)
+        && request.get('accept')?.includes('text/html')) {
+      return response.redirect(303, '/auth/sign-in');
+    }
+    return response.status(401).json({ error: 'Staff login required.' });
+  };
   const requirePublisher = async (request, response, next) => {
     const auth = request.session.auth;
-    if (!auth) return response.status(401).json({ error: 'Staff login required.' });
+    if (!auth) return loginRequired(request, response);
     const current = now();
     if (!Number.isSafeInteger(current) || !Number.isSafeInteger(auth.expiresAt)
         || current >= auth.expiresAt) {
       await sessionAction(request, 'destroy');
       response.clearCookie(COOKIE_NAME, COOKIE_OPTIONS);
-      return response.status(401).json({ error: 'Staff login required.' });
+      return loginRequired(request, response);
     }
     if (auth.role !== 'publisher' || auth.username !== config.username) {
       return response.status(403).json({ error: 'Publisher authorization required.' });
@@ -93,16 +100,7 @@ export function createDemoAuth(configuration, { now = Date.now } = {}) {
     ['/auth/sign-in.js', 'sign-in.js'],
     ['/auth/sign-in.css', 'sign-in.css'],
   ]) {
-    router.get(route, (_request, response) => {
-      response.set({
-        'Content-Security-Policy': PAGE_POLICY,
-        'X-Frame-Options': 'DENY',
-        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-      });
-      response.sendFile(filename, {
-        root: WEB_DIRECTORY, dotfiles: 'deny', cacheControl: false, lastModified: false,
-      });
-    });
+    router.get(route, (_request, response) => sendDemoAsset(response, filename));
   }
 
   router.get('/auth/csrf', (request, response) => {
@@ -146,11 +144,13 @@ export function createDemoAuth(configuration, { now = Date.now } = {}) {
       username: config.username, role: 'publisher', expiresAt: authenticatedAt + DEMO_SESSION_MS,
     };
     await sessionAction(request, 'save');
-    response.json({ username: config.username, role: 'publisher', csrfToken: request.session.csrfToken });
+    response.json({ username: config.username, role: 'publisher', csrfToken: request.session.csrfToken,
+      draftEditingEnabled: staffRouter !== null });
   });
 
   router.get('/auth/session', requirePublisher, (request, response) => {
-    response.json({ username: request.session.auth.username, role: 'publisher', expiresAt: request.session.auth.expiresAt });
+    response.json({ username: request.session.auth.username, role: 'publisher', expiresAt: request.session.auth.expiresAt,
+      draftEditingEnabled: staffRouter !== null });
   });
   router.post('/auth/logout', requirePublisher, requireCsrf, async (request, response) => {
     await sessionAction(request, 'destroy');
@@ -158,7 +158,7 @@ export function createDemoAuth(configuration, { now = Date.now } = {}) {
     response.status(204).end();
   });
 
-  // Future staff routes must be mounted after BOTH guards. No mutations exist yet.
+  // Every staff route, including draft writes, stays behind BOTH guards.
   router.use('/staff', requirePublisher, (request, response, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return next();
     requireCsrf(request, response, next);
@@ -166,6 +166,7 @@ export function createDemoAuth(configuration, { now = Date.now } = {}) {
   router.get('/staff/status', (_request, response) => {
     response.json({ mode: 'restricted-demo', role: 'publisher' });
   });
+  if (staffRouter !== null) router.use('/staff', staffRouter);
 
   router.use((error, _request, response, _next) => {
     const status = error.type === 'entity.too.large' ? 413

@@ -1,7 +1,20 @@
 import { DatabaseSync } from 'node:sqlite';
 import { isStoredTimestamp, validateAnnouncementDraft } from '../domain/announcement-draft.js';
 
-/** Internal persistence only: callers must authorize access before exposing it. */
+export class DraftConflictError extends Error {
+  constructor() { super('Draft changed since it was loaded. Reload before saving.'); }
+}
+
+function requireDraftId(id) {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new TypeError('Draft ID must be a positive safe integer.');
+  }
+}
+
+const SELECT_FIELDS = `id, title, body, starts_at AS startsAt, ends_at AS endsAt,
+  created_at AS createdAt, updated_at AS updatedAt, version`;
+
+/** Persistence only: callers must authorize access before exposing it. */
 export class AnnouncementDraftStore {
   #database;
   #now;
@@ -27,9 +40,15 @@ export class AnnouncementDraftStore {
           ends_at INTEGER CHECK(ends_at BETWEEN -8640000000000000 AND 8640000000000000),
           created_at INTEGER NOT NULL,
           updated_at INTEGER NOT NULL,
+          version INTEGER NOT NULL DEFAULT 1 CHECK(version > 0),
           CHECK(starts_at IS NULL OR ends_at IS NULL OR ends_at > starts_at)
         ) STRICT;
       `);
+      // One additive migration for databases made by the earlier create/get slice.
+      const fields = this.#database.prepare('PRAGMA table_info(announcement_drafts)').all();
+      if (!fields.some((field) => field.name === 'version')) {
+        this.#database.exec('ALTER TABLE announcement_drafts ADD COLUMN version INTEGER NOT NULL DEFAULT 1 CHECK(version > 0)');
+      }
     } catch (error) {
       this.#database.close();
       throw error;
@@ -48,15 +67,36 @@ export class AnnouncementDraftStore {
     return this.get(Number(result.lastInsertRowid));
   }
 
-  get(id) {
-    if (!Number.isSafeInteger(id) || id <= 0) {
-      throw new TypeError('Draft ID must be a positive safe integer.');
+  list() {
+    return this.#database.prepare(`SELECT ${SELECT_FIELDS} FROM announcement_drafts
+      ORDER BY updated_at DESC, id DESC LIMIT 100`).all().map((row) => ({ ...row }));
+  }
+
+  update(id, input, expectedVersion) {
+    requireDraftId(id);
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion <= 0
+        || expectedVersion === Number.MAX_SAFE_INTEGER) {
+      throw new TypeError('A valid draft version is required.');
     }
-    const row = this.#database.prepare(`
-      SELECT id, title, body, starts_at AS startsAt, ends_at AS endsAt,
-        created_at AS createdAt, updated_at AS updatedAt
-      FROM announcement_drafts WHERE id = ?
-    `).get(id);
+    const draft = validateAnnouncementDraft(input);
+    const timestamp = this.#now();
+    if (!isStoredTimestamp(timestamp)) throw new TypeError('Clock returned an invalid timestamp.');
+    const result = this.#database.prepare(`
+      UPDATE announcement_drafts SET title = ?, body = ?, starts_at = ?, ends_at = ?,
+        updated_at = MAX(updated_at, ?), version = version + 1
+      WHERE id = ? AND version = ?
+    `).run(draft.title, draft.body, draft.startsAt, draft.endsAt, timestamp, id, expectedVersion);
+    if (result.changes === 0) {
+      if (this.get(id)) throw new DraftConflictError();
+      return null;
+    }
+    return this.get(id);
+  }
+
+  get(id) {
+    requireDraftId(id);
+    const row = this.#database.prepare(`SELECT ${SELECT_FIELDS}
+      FROM announcement_drafts WHERE id = ?`).get(id);
     return row ? { ...row } : null;
   }
 

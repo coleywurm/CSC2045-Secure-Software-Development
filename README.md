@@ -2,7 +2,7 @@
 
 CSC2045 Secure Software Development course project.
 
-**Current milestone: foundation, internal draft storage and restricted demo-auth API.** Internal SQLite code validates/creates/retrieves drafts, with reopen/separate-process persistence tests; it is not connected to an editing API/display. The demo-only auth API is merged, and a browser sign-in/status/logout page is implemented locally with Playwright tests; all demo auth remains disabled unless explicitly configured. Signage playback, editing/publishing, application-wired persistence, campus identity and student submissions remain unimplemented. No production readiness is claimed. See docs/announcement-drafts.md, docs/demo-staff-auth.md and docs/demo-sign-in-page.md for scope and limits.
+**Current milestone: restricted demo sign-in and local protected draft editing.** Sign-in/session/logout is merged. A protected SQLite-backed create/load/edit page and API are implemented locally with private runtime/disposable-test storage and concurrency checks; new host/CI verification remains pending. Auth/editing require explicit private configuration and remain disabled by default. No public playlist, publishing/withdrawal, archive/delete, campus identity or student submissions are implemented. No deployment, real account setup or production readiness is claimed. See docs/protected-draft-editor.md and the earlier auth/sign-in/storage documents for scope and evidence.
 
 ## Prerequisites
 
@@ -43,7 +43,7 @@ The health endpoint proves only that this Node process can respond. It is not da
 
 ## Restricted demo login preparation
 
-Demo auth is disabled by default. See docs/demo-staff-auth.md before running the private interactive credential helper (`npm run demo:credentials`) and explicit demo start (`npm run start:demo`). Never send the resulting `.env.demo`, password/hash or session secret through chat or Git. The new local page is `/auth/sign-in`; read docs/demo-sign-in-page.md for its separate verification status. No campus/public binding or Docker-bridge login is enabled.
+Demo auth is disabled by default. See docs/demo-staff-auth.md before running the private interactive credential helper (`npm run demo:credentials`) and explicit demo start (`npm run start:demo`). Never send the resulting `.env.demo`, password/hash or session secret through chat or Git. The sign-in page is `/auth/sign-in`; when an explicit private database is configured, its verified-session panel links to `/staff/drafts`. The updated helper prepares `.local-data/demo` privately and records its explicit database path; do not overwrite an older config/data file. Read docs/protected-draft-editor.md for current verification and setup limits. No campus/public binding or Docker-bridge login is enabled.
 
 ## WebStorm
 
@@ -72,7 +72,7 @@ The student approved Git author name Nicole and the account's GitHub no-reply em
 
 1. Review the completed Fedora/Ubuntu container foundation evidence in docs/container-workflow.md:42 passing tests on each host, healthy non-root app runtime and cleanup. Database storage isolation must be added with SQLite.
 2. GitHub Actions is active on main after reviewed PR#1 and passing branch/PR/post-merge checks. New increments still need their own reviewed publication and actual CI verification. See docs/automated-checks.md.
-3. Build agreed content, authorized draft/publish workflows and SQLite persistence incrementally.
+3. Verify/review the local protected SQLite draft editor, then add explicit publishing/withdrawal and remaining approved content incrementally.
 4. Add API/browser tests as those workflows exist.
 5. Deploy only after the environment/access plan is agreed and tested.
 
@@ -87,7 +87,7 @@ npm run test:browser
 npm run check:all
 ```
 
-npm test runs the built-in Node test runner:183 local cases cover scheduling, draft storage, auth boundaries and sign-in assets/headers. Separately, npm run test:browser runs16 real sandboxed Chromium workflows; npm run check:all runs both suites. Earlier hosted/container results covered180 Node cases; they do not verify this new page/browser increment automatically. npm run lint runs pinned ESLint10.16.0 with the repository's explicit small rule set. npm run check combines syntax, lint and unit checks. The dependency audit is separate and only identifies known reported package vulnerabilities. The GitHub workflow runs installation, combined checks and the audit with read-only permissions; see docs/automated-checks.md for its findings policy, local evidence and remaining GitHub verification. npm run test:watch reruns unit tests while editing.
+npm test runs229 local Node/storage/HTTP cases with test concurrency capped at2. npm run test:browser runs30 sandboxed Chromium workflows; npm run check:all runs both suites. Earlier actual hosted results covered183Node/16browser cases; they do not verify this new draft-editing increment automatically. Docker's lightweight test target runs Node/HTTP cases only, not Chromium. npm run lint runs pinned ESLint10.16.0 with the repository's explicit small rule set. npm run check combines syntax, lint and unit checks. The dependency audit is separate and only identifies known reported package vulnerabilities. The GitHub workflow runs installation, combined checks and the audit with read-only permissions; see docs/automated-checks.md for its findings policy, local evidence and remaining GitHub verification. npm run test:watch reruns unit tests while editing.
 
 Use WebStorm's package.json run arrow beside test or check, just as for start. Tests run separately from any existing development server and require no external database service, VPN, real-time delay or student data. SQLite tests create/remove isolated temporary databases; HTTP auth tests start/close temporary loopback listeners with synthetic credentials. They are not a full application/security audit. The earlier mockup checks are not tests of this new application's missing features.
 

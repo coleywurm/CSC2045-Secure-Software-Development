@@ -4,6 +4,8 @@ const username = document.querySelector('#username');
 const password = document.querySelector('#password');
 const panel = document.querySelector('#session-panel');
 const accountName = document.querySelector('#account-name');
+const editorLink = document.querySelector('#draft-editor-link');
+const workspaceNote = document.querySelector('#workspace-note');
 const sessionHeading = document.querySelector('#session-heading');
 const signOut = document.querySelector('#sign-out');
 const retry = document.querySelector('#retry');
@@ -60,6 +62,10 @@ function showSession(session, moveFocus = false) {
   }
   authenticated = true;
   accountName.textContent = `Signed in as ${session.username}.`;
+  editorLink.hidden = !session.draftEditingEnabled;
+  workspaceNote.textContent = session.draftEditingEnabled
+    ? 'Draft editing is available. Saving a draft does not publish it.'
+    : 'Announcement editing is not configured for this instance.';
   form.hidden = true;
   panel.hidden = false;
   retry.hidden = true;

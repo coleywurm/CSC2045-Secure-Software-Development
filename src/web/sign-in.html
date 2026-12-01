@@ -12,7 +12,7 @@
     <header>
       <p class="eyebrow">PCC E-Sports · Staff access</p>
       <h1>Staff sign in</h1>
-      <p class="intro">Manage your demo session. Announcement editing is not available yet.</p>
+      <p class="intro">Sign in to your restricted demo workspace.</p>
     </header>
 
     <aside class="notice" aria-label="Demo restrictions">
@@ -42,7 +42,8 @@
     <section id="session-panel" aria-labelledby="session-heading" hidden>
       <h2 id="session-heading" tabindex="-1">Signed in</h2>
       <p id="account-name"></p>
-      <p>You have demo publisher access. Editing and publishing are not implemented yet.</p>
+      <p id="workspace-note">Announcement editing is not configured for this instance.</p>
+      <a id="draft-editor-link" class="editor-link" href="/staff/drafts" hidden>Open announcement drafts</a>
       <p class="help">Sessions expire after 15 minutes. Restarting the app also signs you out.</p>
       <button id="sign-out" type="button">Sign out</button>
     </section>

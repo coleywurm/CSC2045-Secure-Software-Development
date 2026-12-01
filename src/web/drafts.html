@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Announcement drafts · PCC E-Sports</title>
+  <link rel="stylesheet" href="/auth/sign-in.css">
+  <link rel="stylesheet" href="/staff/drafts.css">
+  <script type="module" src="/staff/drafts.js"></script>
+</head>
+<body>
+  <main class="card editor">
+    <header>
+      <p class="eyebrow">PCC E-Sports · Restricted course demo</p>
+      <h1>Announcement drafts</h1>
+      <p>Save private work in progress. <strong>Saving does not publish.</strong> No public playlist exists yet.</p>
+      <nav aria-label="Staff navigation">
+        <a href="/auth/sign-in">Session status</a>
+        <button id="editor-sign-out" type="button" class="secondary" disabled>Sign out</button>
+      </nav>
+    </header>
+    <p id="editor-message" class="message" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">Verifying staff access…</p>
+    <button id="editor-retry" type="button" class="secondary" hidden>Reconnect and reload</button>
+    <p id="sign-in-again" hidden><a href="/auth/sign-in">Sign in again</a></p>
+
+    <div id="editor-workspace" class="workspace" hidden>
+      <aside aria-labelledby="draft-list-heading">
+        <h2 id="draft-list-heading">Saved drafts</h2>
+        <p class="help">Latest 100 drafts. All are unpublished.</p>
+        <fieldset id="list-controls" disabled>
+          <legend class="visually-hidden">Draft selection</legend>
+          <button id="new-draft" type="button">New draft</button>
+          <button id="refresh-drafts" type="button" class="secondary">Refresh list</button>
+          <p id="empty-list" hidden>No drafts saved yet.</p>
+          <ul id="draft-list"></ul>
+        </fieldset>
+      </aside>
+      <section aria-labelledby="draft-heading">
+        <h2 id="draft-heading" tabindex="-1">New draft</h2>
+        <form id="draft-form" action="/staff/api/drafts" method="post" aria-busy="true">
+          <fieldset id="draft-fields" disabled>
+            <legend class="visually-hidden">Announcement draft</legend>
+            <label for="draft-title">Title</label>
+            <input id="draft-title" name="title" type="text" required maxlength="120" aria-describedby="title-help">
+            <p id="title-help" class="help">Maximum 120 characters. Plain text only.</p>
+            <label for="draft-body">Announcement text</label>
+            <textarea id="draft-body" name="body" rows="7" required maxlength="2000" aria-describedby="body-help"></textarea>
+            <p id="body-help" class="help">Maximum 2,000 characters. Text is not executable HTML.</p>
+            <label for="draft-start">Starts at (UTC)</label>
+            <input id="draft-start" name="startsAt" type="datetime-local" step="0.001" aria-describedby="schedule-help">
+            <label for="draft-end">Ends at (UTC)</label>
+            <input id="draft-end" name="endsAt" type="datetime-local" step="0.001" aria-describedby="schedule-help">
+            <p id="schedule-help" class="help">Both controls mean UTC, not your computer's timezone. Blank means no bound. End must be later than start. These are draft settings, not publication.</p>
+            <p id="draft-version" class="help">Not saved yet.</p>
+            <button id="save-draft" type="submit">Save draft</button>
+            <button id="reload-draft" type="button" class="secondary" disabled>Reload saved version</button>
+            <p class="help">Reloading, selecting another draft or choosing New draft discards unsaved edits. A conflict never silently replaces your typed text.</p>
+          </fieldset>
+        </form>
+      </section>
+    </div>
+    <noscript><p class="notice">JavaScript is required for the editor. Draft controls remain disabled without it.</p></noscript>
+    <footer>Synthetic demo content only. No publish, delete or archive operation is available in this increment.</footer>
+  </main>
+</body>
+</html>

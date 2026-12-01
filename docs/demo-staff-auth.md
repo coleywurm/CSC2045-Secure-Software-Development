@@ -2,7 +2,7 @@
 
 ## Status and limits
 
-The student approved one synthetic demo-only publisher account. The original increment implements the authentication API and a protected read-only staff-status endpoint. A later local browser sign-in/status/logout page is documented separately in demo-sign-in-page.md; announcement editing/publishing remains unimplemented. It is disabled by default. No real credentials, campus identity, persistent sessions, public exposure or application deployment were created.
+The student approved one synthetic demo-only publisher account. The original increment implements the authentication API and a protected read-only staff-status endpoint. Later local protected draft create/edit routes reuse these guards; see protected-draft-editor.md for their separate pending verification. A later local browser sign-in/status/logout page is documented separately in demo-sign-in-page.md; announcement editing/publishing remains unimplemented. It is disabled by default. No real credentials, campus identity, persistent sessions, public exposure or application deployment were created.
 
 This is deliberately a single-process, loopback-only course-demo mechanism, not production authentication. School identity integration and campus hosting/access approvals remain separate gates. The foundation and liveness routes remain available without sessions; when auth is disabled, auth/staff paths return404.
 
@@ -21,7 +21,7 @@ The helper prompts twice without echoing the password, requires15–128 characte
 
 The configured account is `demo-publisher`; its server-assigned role is publisher. The helper selects HOST127.0.0.1, PORT3000 and exact origin http://127.0.0.1:3000. Stop any previous app on that port before starting; do not kill an IDE process without review. If intentionally changing ports, update both PORT and DEMO_AUTH_ORIGIN privately. `npm start` retains the existing default configuration; only `npm run start:demo` explicitly loads `.env.demo`.
 
-No credential file has been created in the real working tree by the assistant. Helper verification used only synthetic data in a disposable scratch folder. Actual account setup/user demonstration remains later work; the new local sign-in page has separate Playwright verification in demo-sign-in-page.md.
+No credential file has been created in the real working tree by the assistant. Helper verification used only synthetic data in a disposable scratch folder. The helper now also prepares an owned0700 .local-data/demo directory and explicitly records DEMO_DRAFT_DB; app startup requires a private regular0600 file and no storage is shared implicitly with tests. Existing credentials/data are never overwritten by the helper. Actual account setup/user demonstration remains later work; the new local sign-in page has separate Playwright verification in demo-sign-in-page.md.
 
 The server rejects incomplete/ambiguous enabled configuration and rejects all-interface/campus listening hosts before listening. Login routes independently require a loopback socket peer and exact Host; unexpected Origin and cross-site fetch metadata are rejected. Forwarded headers are not trusted. Approved SSH tunnelling can preserve loopback access; no new tunnel/exposure is configured by this increment.
 
