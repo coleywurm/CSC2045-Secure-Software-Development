@@ -14,9 +14,11 @@
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
     "demo:credentials": "node scripts/create-demo-credentials.js",
     "start:demo": "node --env-file=.env.demo src/server.js",
-    "check:syntax": "node --check src/app.js && node --check src/server.js && node --check src/domain/display-window.js && node --check src/domain/announcement-draft.js && node --check src/storage/announcement-drafts.js && node --check src/auth/password.js && node --check src/auth/demo-config.js && node --check src/auth/demo-auth.js && node --check scripts/create-demo-credentials.js",
+    "check:syntax": "node --check src/app.js && node --check src/server.js && node --check src/domain/display-window.js && node --check src/domain/announcement-draft.js && node --check src/storage/announcement-drafts.js && node --check src/auth/password.js && node --check src/auth/demo-config.js && node --check src/auth/demo-auth.js && node --check scripts/create-demo-credentials.js && node --check src/web/sign-in.js",
     "test": "node --test tests/*.test.js",
     "test:watch": "node --test --watch tests/*.test.js",
+    "test:browser": "playwright test",
+    "check:all": "npm run check && npm run test:browser",
     "lint": "eslint .",
     "check": "npm run check:syntax && npm run lint && npm test",
     "audit:dependencies": "npm audit --audit-level=high"
@@ -27,6 +29,7 @@
     "memorystore": "1.6.8"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "eslint": "10.16.0"
   }
 }

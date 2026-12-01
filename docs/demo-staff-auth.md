@@ -2,7 +2,7 @@
 
 ## Status and limits
 
-The student approved one synthetic demo-only publisher account. This increment implements the authentication API and a protected read-only staff-status endpoint, not a browser sign-in page or announcement editing/publishing. It is disabled by default. No real credentials, campus identity, persistent sessions, public exposure or application deployment were created.
+The student approved one synthetic demo-only publisher account. The original increment implements the authentication API and a protected read-only staff-status endpoint. A later local browser sign-in/status/logout page is documented separately in demo-sign-in-page.md; announcement editing/publishing remains unimplemented. It is disabled by default. No real credentials, campus identity, persistent sessions, public exposure or application deployment were created.
 
 This is deliberately a single-process, loopback-only course-demo mechanism, not production authentication. School identity integration and campus hosting/access approvals remain separate gates. The foundation and liveness routes remain available without sessions; when auth is disabled, auth/staff paths return404.
 
@@ -21,7 +21,7 @@ The helper prompts twice without echoing the password, requires15–128 characte
 
 The configured account is `demo-publisher`; its server-assigned role is publisher. The helper selects HOST127.0.0.1, PORT3000 and exact origin http://127.0.0.1:3000. Stop any previous app on that port before starting; do not kill an IDE process without review. If intentionally changing ports, update both PORT and DEMO_AUTH_ORIGIN privately. `npm start` retains the existing default configuration; only `npm run start:demo` explicitly loads `.env.demo`.
 
-No credential file has been created in the real working tree by the assistant. Helper verification used only synthetic data in a disposable scratch folder. Actual account setup and a user-facing sign-in workflow remain later work.
+No credential file has been created in the real working tree by the assistant. Helper verification used only synthetic data in a disposable scratch folder. Actual account setup/user demonstration remains later work; the new local sign-in page has separate Playwright verification in demo-sign-in-page.md.
 
 The server rejects incomplete/ambiguous enabled configuration and rejects all-interface/campus listening hosts before listening. Login routes independently require a loopback socket peer and exact Host; unexpected Origin and cross-site fetch metadata are rejected. Forwarded headers are not trusted. Approved SSH tunnelling can preserve loopback access; no new tunnel/exposure is configured by this increment.
 
@@ -37,7 +37,7 @@ Every state-changing auth/staff request requires both an exact Origin and the se
 
 The demo instance allows at most5 credential attempts (including successful attempts) per5-minute window, across new cookies and forwarded-IP claims. At most one scrypt verification runs at once; excess requests return429 with Retry-After. Failed known/unknown usernames get the same generic response and both perform password work. Throttling is process-local and resets on restart; this is not production/distributed abuse protection. A local user can still deny service to this small demo, and bounded session eviction may sign users out.
 
-## API contract for the future local sign-in page
+## API contract used by the local sign-in page
 
 - GET `/auth/csrf`: obtains a pre-login CSRF token/session cookie; response is no-store.
 - POST `/auth/login`: JSON username/password only, exact Origin and CSRF header required. Success returns username/publisher role and a rotated CSRF token, not password hashes or session IDs.
@@ -45,7 +45,7 @@ The demo instance allows at most5 credential attempts (including successful atte
 - POST `/auth/logout`: active session, exact Origin and current CSRF token required; success204.
 - GET `/staff/status`: protected read-only status, not an editing or publishing feature.
 
-JSON login bodies are limited to4KiB; unsupported fields/types, excessive credential lengths and malformed JSON are rejected without echoing passwords or stack traces. There is no self-registration, caller-selected role, password reset or production sign-in bypass. A browser sign-in page and Playwright workflow tests do not exist yet.
+JSON login bodies are limited to4KiB; unsupported fields/types, excessive credential lengths and malformed JSON are rejected without echoing passwords or stack traces. There is no self-registration, caller-selected role, password reset or production sign-in bypass. A browser sign-in page and Playwright workflow tests are now implemented locally; see demo-sign-in-page.md for their pending hosted/container verification.
 
 ## Verification observed locally
 
@@ -55,4 +55,4 @@ Tests cover unauthorized staff reads/writes, configuration failure, socket/Host/
 
 A scratch-only negative control removed the anonymous-access guard; its test failed with200instead of401. The actual source remained protected. A separate pseudo-terminal check with synthetic data verified hidden password input, hash-only storage, mode0600 and refusal to overwrite an existing credential file. Noninteractive helper refusal is also an automated Node test.
 
-The student subsequently reports the expanded180-case suite passed in BOTH Fedora and Ubuntu Docker with180passes/0failures on each host. Required tracked build/source/test/helper files were copied to a fresh Ubuntu verification folder over strictly verified SSH, with every file's SHA256 matching. No actual credential file, private operational documents, Git history or host dependencies were copied. These container outcomes are student-observed reports, not independently captured full container logs. Actual GitHub Actions for this increment remains pending. Prior107-case hosted/container results do not cover this new code. Real browser behavior, actual credential setup, editing authorization over implemented mutations, HTTPS/campus identity and production security remain unverified. No public upload, merge or deployment is implied by local checks.
+The student subsequently reports the expanded180-case suite passed in BOTH Fedora and Ubuntu Docker with180passes/0failures on each host. Required tracked build/source/test/helper files were copied to a fresh Ubuntu verification folder over strictly verified SSH, with every file's SHA256 matching. No actual credential file, private operational documents, Git history or host dependencies were copied. These container outcomes are student-observed reports, not independently captured full container logs. Actual GitHub Actions subsequently passed180cases for PR#3 and post-merge main46568761786; approved merge8728edf44ad2fb312b6c2bb4b41ef5bc03138d51. This does not verify subsequent page changes. Prior107-case hosted/container results do not cover this new code. The original API checks did not verify a browser UI; newer browser behavior is covered locally in demo-sign-in-page.md. Actual credential setup, editing authorization over implemented mutations, HTTPS/campus identity and production security remain unverified. No application deployment occurred.

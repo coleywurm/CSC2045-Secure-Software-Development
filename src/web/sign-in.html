@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff sign in · PCC E-Sports</title>
+  <link rel="stylesheet" href="/auth/sign-in.css">
+  <script type="module" src="/auth/sign-in.js"></script>
+</head>
+<body>
+  <main class="card">
+    <header>
+      <p class="eyebrow">PCC E-Sports · Staff access</p>
+      <h1>Staff sign in</h1>
+      <p class="intro">Manage your demo session. Announcement editing is not available yet.</p>
+    </header>
+
+    <aside class="notice" aria-label="Demo restrictions">
+      <strong>Restricted course demo</strong>
+      <p>Use your demo account—not your campus password. Local access or an approved SSH tunnel only.</p>
+    </aside>
+
+    <p id="message" class="message" role="status" aria-live="polite" aria-atomic="true">Connecting to the local demo…</p>
+    <button id="retry" type="button" class="secondary" hidden>Retry connection</button>
+
+    <form id="sign-in-form" action="/auth/login" method="post" aria-busy="true">
+      <fieldset id="credentials" disabled>
+        <legend class="visually-hidden">Demo account credentials</legend>
+        <label for="username">Demo username</label>
+        <input id="username" name="username" type="text" autocomplete="username"
+          autocapitalize="none" spellcheck="false" required maxlength="32"
+          aria-describedby="username-help">
+        <p id="username-help" class="help">Use the account configured for this demo.</p>
+        <label for="password">Demo password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password"
+          required maxlength="128" aria-describedby="password-help">
+        <p id="password-help" class="help">Your password is never saved by this page.</p>
+        <button type="submit">Sign in</button>
+      </fieldset>
+    </form>
+
+    <section id="session-panel" aria-labelledby="session-heading" hidden>
+      <h2 id="session-heading" tabindex="-1">Signed in</h2>
+      <p id="account-name"></p>
+      <p>You have demo publisher access. Editing and publishing are not implemented yet.</p>
+      <p class="help">Sessions expire after 15 minutes. Restarting the app also signs you out.</p>
+      <button id="sign-out" type="button">Sign out</button>
+    </section>
+
+    <noscript><p class="notice">JavaScript is required for this sign-in page. No credentials will be submitted while its controls are disabled.</p></noscript>
+    <footer>This is not campus sign-in or a production service.</footer>
+  </main>
+</body>
+</html>
