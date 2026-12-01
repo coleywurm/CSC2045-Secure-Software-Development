@@ -16,6 +16,7 @@
       <p>Save private work in progress. <strong>Saving does not publish.</strong> Published snapshots appear on the read-only display. Countdown targets are separate from display schedules.</p>
       <nav aria-label="Staff navigation">
         <a href="/auth/sign-in">Session status</a>
+        <a id="manage-playlist-link" href="/staff/playlist">Playlist ordering and archive</a>
         <button id="editor-sign-out" type="button" class="secondary" disabled>Sign out</button>
       </nav>
     </header>
@@ -26,7 +27,7 @@
     <div id="editor-workspace" class="workspace" hidden>
       <aside aria-labelledby="draft-list-heading">
         <h2 id="draft-list-heading">Saved drafts</h2>
-        <p class="help">Latest 100 private drafts. A published copy is managed separately.</p>
+        <p class="help">Latest 100 unarchived private drafts. A published copy is managed separately. Playlist management pages include older and archived records.</p>
         <fieldset id="list-controls" disabled>
           <legend class="visually-hidden">Draft selection</legend>
           <button id="new-draft" type="button">New draft</button>
@@ -94,9 +95,9 @@
             <p id="schedule-help" class="help">Both controls mean UTC, not your computer's timezone. Blank means no bound. End must be later than start. These are draft settings, not publication.</p>
             <p id="draft-version" class="help">Not saved yet.</p>
             <button id="save-draft" type="submit">Save draft</button>
-            <button id="reload-draft" type="button" class="secondary" disabled>Reload saved version</button>
-            <p class="help">Reloading, selecting another draft or choosing New draft discards unsaved edits. A conflict never silently replaces your typed text.</p>
           </fieldset>
+          <button id="reload-draft" type="button" class="secondary" disabled>Reload saved version</button>
+          <p class="help">Reloading, selecting another draft or choosing New draft discards unsaved edits. A conflict never silently replaces your typed text.</p>
         </form>
         <section id="publication-panel" class="publication" aria-labelledby="publication-heading" hidden>
           <h2 id="publication-heading">Publication</h2>
@@ -127,7 +128,7 @@
       </section>
     </div>
     <noscript><p class="notice">JavaScript is required for the editor. Draft controls remain disabled without it.</p></noscript>
-    <footer>Synthetic demo content only. Explicit publication/withdrawal is available; countdowns and rotation are supported; delete, archive and revision restore are not.</footer>
+    <footer>Synthetic demo content only. Explicit publication/withdrawal is available; countdowns and rotation are supported; playlist priority and archive/private restore are in staff playlist management. Delete and historical revision restore are not supported.</footer>
   </main>
 </body>
 </html>

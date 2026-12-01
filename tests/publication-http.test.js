@@ -400,3 +400,73 @@ for (const [contentType, contentData] of Object.entries({
     assert.equal((await staff.request(path, { method: 'POST', headers, data: { version: 2, publicationVersion: 1, contentData } })).status, 400);
   });
 }
+
+const managementVersions = (d) => ({ version: d.version, publicationVersion: d.publication.publicationVersion, managementVersion: d.management.managementVersion });
+test('protected priority/archive/restore APIs preserve snapshot boundary and reject older tabs', async (t) => {
+  const f = await fixture(t); const staff = f.client(); const other = f.client(); await staff.login(); await other.login();
+  let d = await staff.create();
+  assert.equal((await staff.request(`/staff/api/drafts/${d.id}/publish`, { method: 'POST', data: { version: 1, publicationVersion: 0 } })).status, 200);
+  d = (await staff.request(`/staff/api/drafts/${d.id}`)).data;
+  const original = (await f.client().request('/api/display-feed')).data.items[0];
+  assert.equal((await staff.request(`/staff/api/drafts/${d.id}`, { method: 'PUT', data: { ...input, title: 'Private unsent title', version: 1 } })).status, 200);
+  assert.equal((await staff.request(`/staff/api/drafts/${d.id}/archive`, { method: 'POST', data: managementVersions(d) })).status, 409);
+  d = (await staff.request(`/staff/api/drafts/${d.id}`)).data;
+  let response = await staff.request(`/staff/api/drafts/${d.id}/priority`, { method: 'POST', data: { ...managementVersions(d), priority: 999999 } });
+  assert.equal(response.status, 200); d = response.data;
+  assert.deepEqual((await f.client().request('/api/display-feed')).data.items, [original]);
+  assert.equal(d.management.publicTitle, input.title);
+  response = await staff.request(`/staff/api/drafts/${d.id}/archive`, { method: 'POST', data: managementVersions(d) });
+  assert.equal(response.status, 200); const archived = response.data;
+  assert.equal(archived.publication.isPublished, false); assert.equal(archived.management.isArchived, true);
+  assert.equal((await other.request(`/staff/api/drafts/${d.id}`, { method: 'PUT', data: { ...input, version: archived.version } })).status, 409);
+  assert.equal((await other.request(`/staff/api/drafts/${d.id}/publish`, { method: 'POST', data: { version: archived.version, publicationVersion: archived.publication.publicationVersion } })).status, 409);
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+  assert.equal((await staff.request('/staff/api/drafts')).data.drafts.length, 0);
+  assert.equal((await staff.request('/staff/api/playlist?archived=true')).data.records[0].body, input.body);
+  response = await staff.request(`/staff/api/drafts/${d.id}/restore`, { method: 'POST', data: managementVersions(archived) });
+  assert.equal(response.status, 200); const restored = response.data;
+  assert.equal(restored.publication.isPublished, false); assert.equal(restored.management.displayPriority, 999999);
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+  assert.equal((await staff.request(`/staff/api/drafts/${d.id}/publish`, { method: 'POST', data: { version: restored.version, publicationVersion: restored.publication.publicationVersion } })).status, 200);
+  assert.equal((await f.client().request('/api/display-feed')).data.items[0].id, original.id);
+});
+for (const action of ['priority', 'archive', 'restore']) {
+  test(`management ${action} requires session/CSRF/origin and exact fields`, async (t) => {
+    const f = await fixture(t); const staff = f.client(); await staff.login(); const d = await staff.create();
+    const path = `/staff/api/drafts/${d.id}/${action}`;
+    const data = { ...managementVersions(d), ...(action === 'priority' ? { priority: 2 } : {}) };
+    assert.equal((await f.client().request(path, { method: 'POST', data })).status, 401);
+    assert.equal((await staff.request(path, { method: 'POST', data, csrf: false })).status, 403);
+    assert.equal((await staff.request(path, { method: 'POST', data, includeOrigin: false })).status, 403);
+    assert.equal((await staff.request(path, { method: 'POST', data: { ...data, body: 'Forged snapshot' } })).status, 400);
+    assert.equal((await staff.request(path, { method: 'POST', data: { ...data, managementVersion: '1' } })).status, 400);
+    assert.equal((await staff.request(path, { method: 'POST', data: { ...data, body: 'x'.repeat(3000) } })).status, 413);
+    assert.equal((await staff.request(`/staff/api/drafts/999/${action}`, { method: 'POST', data })).status, 404);
+    assert.equal((await staff.request(`/staff/api/drafts/01/${action}`, { method: 'POST', data })).status, 400);
+  });
+}
+for (const priority of ['', 0, 1.5, '1', null, 1000000]) {
+  test(`HTTP priority rejects ${JSON.stringify(priority)} without mutation`, async (t) => {
+    const staff = (await fixture(t)).client(); await staff.login(); const d = await staff.create();
+    assert.equal((await staff.request(`/staff/api/drafts/${d.id}/priority`, { method: 'POST', data: { ...managementVersions(d), priority } })).status, 400);
+    assert.deepEqual((await staff.request(`/staff/api/drafts/${d.id}`)).data, d);
+  });
+}
+test('management pages are protected and reject unsupported, repeated and noncanonical queries', async (t) => {
+  const f = await fixture(t); const staff = f.client(); await staff.login();
+  assert.equal((await f.client().request('/staff/api/playlist')).status, 401);
+  for (const query of ['limit=1000', 'archived=1', 'archived=true&archived=false', 'after=0', 'after=-1', 'after=1.1', 'after=01', 'after=9007199254740992', 'after=1&after=2']) {
+    assert.equal((await staff.request(`/staff/api/playlist?${query}`)).status, 400, query);
+  }
+  const result = await staff.request('/staff/api/playlist?archived=false');
+  assert.equal(result.status, 200); assert.deepEqual(result.data, { records: [], limit: 100, nextAfter: null });
+  assert.match(result.headers['cache-control'], /no-store/);
+});
+test('management cannot be smuggled through create/update/publish', async (t) => {
+  const staff = (await fixture(t)).client(); await staff.login(); const d = await staff.create();
+  for (const fields of [{ displayPriority: 2 }, { isArchived: true }, { management: d.management }]) {
+    assert.equal((await staff.request('/staff/api/drafts', { method: 'POST', data: { ...input, ...fields } })).status, 400);
+    assert.equal((await staff.request(`/staff/api/drafts/${d.id}`, { method: 'PUT', data: { ...input, version: 1, ...fields } })).status, 400);
+    assert.equal((await staff.request(`/staff/api/drafts/${d.id}/publish`, { method: 'POST', data: { version: 1, publicationVersion: 0, ...fields } })).status, 400);
+  }
+});

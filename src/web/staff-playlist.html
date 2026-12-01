@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff playlist · PCC E-Sports</title>
+  <link rel="stylesheet" href="/auth/sign-in.css">
+  <link rel="stylesheet" href="/staff/drafts.css">
+  <script type="module" src="/staff/staff-playlist.js"></script>
+</head>
+<body><main class="card editor playlist-management">
+  <p class="eyebrow">PCC E-Sports · Restricted course demo</p>
+  <h1>Staff playlist management</h1>
+  <nav aria-label="Staff navigation"><a href="/staff/drafts">Private draft editor</a> · <a href="/auth/sign-in">Session status</a> <button id="manage-logout" type="button" disabled>Sign out</button></nav>
+  <p>Lower display priority appears first; ties keep original record order. This never sorts team ranking rows. Applying a priority can change public rotation on the next successful feed refresh <strong>without republishing content</strong>.</p>
+  <p>Only published, unarchived, schedule-eligible snapshots enter the feed, capped at 100 after priority ordering. Priority does not guarantee visibility. Published does not mean currently visible. No immediate propagation guarantee.</p>
+  <p id="manage-message" class="message" role="status" aria-live="polite" tabindex="-1">Verifying staff access…</p>
+  <button id="manage-reconnect" type="button" hidden>Reconnect and reload</button>
+  <p id="manage-signin" hidden><a href="/auth/sign-in">Sign in again</a></p>
+  <div id="manage-workspace" hidden>
+    <fieldset id="manage-pages" disabled>
+      <legend>Saved records</legend>
+      <label for="manage-view">View</label><select id="manage-view"><option value="false">Active (not archived)</option><option value="true">Archived</option></select>
+      <p>Pages show at most 100 records in original ID order, not a complete playlist or an immutable cross-page snapshot. Refresh after concurrent changes; priority and schedule are shown separately.</p>
+      <button id="manage-refresh" type="button">Refresh page</button>
+      <button id="manage-previous" type="button">Previous page</button>
+      <button id="manage-next" type="button">Next page</button>
+      <p id="manage-page-note"></p><ul id="manage-list"></ul>
+    </fieldset>
+    <section id="manage-selected" hidden aria-labelledby="manage-heading">
+      <h2 id="manage-heading" tabindex="-1">Selected saved record</h2>
+      <p><a id="manage-open-editor">Open this saved record in the draft editor</a> (archived records are read only)</p>
+      <p id="manage-record"></p><p id="manage-public"></p><p id="manage-schedule"></p>
+      <details><summary>Read retained private content (not a public preview)</summary><p id="manage-body"></p><p id="manage-type"></p><div id="manage-information" class="information"></div></details>
+      <form id="manage-priority-form">
+        <fieldset id="manage-actions" disabled>
+          <legend>Explicit management actions (not content saves)</legend>
+          <label for="manage-priority">Display priority (lower first)</label>
+          <input id="manage-priority" type="number" min="1" max="999999" step="1" required>
+          <button id="manage-apply" type="submit">Apply display priority</button>
+          <button id="manage-archive" type="button">Archive saved record…</button>
+          <button id="manage-restore" type="button">Restore private draft</button>
+        </fieldset>
+      </form>
+      <p>Archive retains saved data and withdraws any active public snapshot in the same transaction. It is not deletion, a backup or erasure of received copies. Restore never republishes: return to the editor and review the saved content again.</p>
+    </section>
+  </div>
+</main></body>
+</html>

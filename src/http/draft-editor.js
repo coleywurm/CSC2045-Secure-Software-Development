@@ -20,7 +20,7 @@ function requireJson(request, response, next) {
 /** Mounted ONLY after the auth router's publisher and CSRF guards. */
 export function createDraftEditorRouter(store) {
   const router = express.Router();
-  const view = (draft) => ({ ...draft, publication: store.publicationStatus(draft.id) });
+  const view = (draft) => ({ ...draft, publication: store.publicationStatus(draft.id), management: store.managementStatus(draft.id) });
   const requireActionFields = (body, names) => {
     if (Object.keys(body).length !== names.length || Object.keys(body).some((key) => !names.includes(key))) {
       throw new TypeError('Only the required version fields are accepted for this action.');
@@ -30,8 +30,28 @@ export function createDraftEditorRouter(store) {
     ['/drafts', 'drafts.html'], ['/drafts.js', 'drafts.js'], ['/drafts.css', 'drafts.css'],
     ['/publication-controls.js', 'publication-controls.js'],
     ['/information-editor.js', 'information-editor.js'],
+    ['/playlist', 'staff-playlist.html'], ['/staff-playlist.js', 'staff-playlist.js'],
   ]) {
     router.get(route, (_request, response) => sendDemoAsset(response, filename));
+  }
+
+  router.get('/api/playlist', (request, response) => {
+    if (Object.keys(request.query).some((key) => !['archived', 'after'].includes(key))
+        || (request.query.archived !== undefined && !['true', 'false'].includes(request.query.archived))
+        || (request.query.after !== undefined && (typeof request.query.after !== 'string' || !/^[1-9]\d*$/.test(request.query.after)))) {
+      throw new TypeError('Invalid management page query.');
+    }
+    response.json(store.managementList({ archived: request.query.archived === 'true', after: request.query.after === undefined ? 0 : Number(request.query.after) }));
+  });
+  for (const action of ['priority', 'archive', 'restore']) {
+    router.post(`/api/drafts/:id/${action}`, express.json({ limit: '2kb' }), requireJson, (request, response) => {
+      if (Object.keys(request.query).length) throw new TypeError('Management action query parameters are not supported.');
+      requireActionFields(request.body, ['version', 'publicationVersion', 'managementVersion', ...(action === 'priority' ? ['priority'] : [])]);
+      const { priority, ...expected } = request.body;
+      const result = store.manage(parseId(request.params.id), action, expected, priority);
+      if (!result) return response.status(404).json({ error: 'Draft not found.' });
+      response.json(result);
+    });
   }
 
   router.get('/api/drafts', (request, response) => {

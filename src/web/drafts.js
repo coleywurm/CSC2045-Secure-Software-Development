@@ -60,7 +60,7 @@ const publications = createPublicationControls({
         || JSON.stringify(information.read(contentType.value)) !== JSON.stringify(current.contentData);
     } catch { return true; }
   },
-  isAllowed: () => verified && !saveUnconfirmed,
+  isAllowed: () => verified && !saveUnconfirmed && !current?.management?.isArchived,
   onBusy: setBusy, handleError,
   errorStatus: (error) => error instanceof RequestError ? error.status : null,
   onUnconfirmed: () => connectionFailed(false),
@@ -74,11 +74,11 @@ function announce(text, error = false) {
 }
 function setBusy(value) {
   busy = value;
-  fields.disabled = value || !verified;
+  fields.disabled = value || !verified || !!current?.management?.isArchived;
   listControls.disabled = value || !verified;
   signOut.disabled = value || !verified;
   retry.disabled = value;
-  save.disabled = value || !verified || saveUnconfirmed;
+  save.disabled = value || !verified || saveUnconfirmed || !!current?.management?.isArchived;
   reload.disabled = value || !verified || current === null;
   form.setAttribute('aria-busy', String(value));
   publications.setBusy(value);
@@ -170,7 +170,7 @@ function selectDraft(draft) {
   hasEditorState = true;
   saveUnconfirmed = false;
   heading.textContent = `Edit draft #${draft.id}`;
-  versionNote.textContent = `Draft #${draft.id} · loaded version ${draft.version} · private draft`;
+  versionNote.textContent = `Draft #${draft.id} · loaded version ${draft.version} · private draft${draft.management?.isArchived ? ' · Archived: read only; restore through playlist management' : ''}`;
   save.textContent = 'Save changes';
   publications.setDraft(draft);
   renderList();
@@ -227,8 +227,13 @@ async function initialize() {
     if (!Array.isArray(result.drafts) || result.drafts.length > 100) throw new Error('Invalid list.');
     drafts = result.drafts;
     const recovering = hasEditorState;
-    if (!hasEditorState) resetDraft();
-    else renderList();
+    if (!hasEditorState) {
+      const query = window.location.search;
+      const match = /^\?draft=([1-9]\d*)$/.exec(query);
+      if (query && (!match || !Number.isSafeInteger(Number(match[1])))) throw new Error('Invalid saved-record link.');
+      if (match) selectDraft(await request(`/staff/api/drafts/${Number(match[1])}`));
+      else resetDraft();
+    } else renderList();
     verified = true;
     workspace.hidden = false;
     announce(saveUnconfirmed
@@ -257,7 +262,7 @@ function readTime(control) {
 }
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (busy || !verified || saveUnconfirmed) return;
+  if (busy || !verified || saveUnconfirmed || current?.management?.isArchived) return;
   setBusy(true);
   announce('Saving draft…');
   let writeAttempted = false;
@@ -300,6 +305,19 @@ byId('refresh-drafts').addEventListener('click', async () => {
     renderList();
     announce('List refreshed. Typed edits and their loaded version are unchanged.');
   } catch (error) { handleError(error); } finally { setBusy(false); }
+});
+byId('manage-playlist-link').addEventListener('click', (event) => {
+  if (busy || !verified) { event.preventDefault(); return; }
+  let dirty = false;
+  if (current) {
+    try {
+      dirty = title.value !== current.title || body.value !== current.body
+        || readTime(startsAt) !== current.startsAt || readTime(endsAt) !== current.endsAt
+        || contentType.value !== (current.contentType ?? 'announcement') || readTime(targetAt) !== (current.targetAt ?? null)
+        || JSON.stringify(information.read(contentType.value)) !== JSON.stringify(current.contentData);
+    } catch { dirty = true; }
+  } else dirty = !!(title.value || body.value || startsAt.value || endsAt.value || contentType.value !== 'announcement');
+  if (dirty && !window.confirm('Discard unsaved content and open playlist management? Saving content never publishes it.')) event.preventDefault();
 });
 reload.addEventListener('click', () => { if (current) void loadDraft(current.id); });
 retry.addEventListener('click', () => { void initialize(); });

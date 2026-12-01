@@ -1,4 +1,8 @@
 .editor { width: min(100%, 1040px); }
+.playlist-management { overflow-wrap: anywhere; }
+#manage-list { list-style: none; padding: 0; }
+#manage-list button { text-align: left; overflow-wrap: anywhere; }
+#manage-body { white-space: pre-wrap; }
 .workspace { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: 32px; }
 .workspace > * { min-width: 0; }
 .workspace h2 { font-size: 1.3rem; }

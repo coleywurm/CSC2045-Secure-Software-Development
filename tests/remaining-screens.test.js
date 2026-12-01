@@ -102,7 +102,7 @@ test('unversioned four-type migration preserves structured private/public differ
   assert.equal(store.publicationStatus(4).publicationVersion, 0); assert.equal(store.get(1).version, 2); assert.equal(store.get(1).updatedAt, 1100);
   const check = new DatabaseSync(f.filename);
   try {
-    assert.equal(check.prepare('PRAGMA user_version').get().user_version, 1);
+    assert.equal(check.prepare('PRAGMA user_version').get().user_version, 2);
     assert.equal(check.prepare('PRAGMA foreign_keys').get().foreign_keys, 1);
     assert.deepEqual(check.prepare('PRAGMA foreign_key_check').all(), []);
     assert.throws(() => check.exec('DELETE FROM announcement_drafts WHERE id = 1'));
