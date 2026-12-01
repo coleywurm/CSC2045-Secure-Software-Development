@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PCC E-Sports · Published announcements</title>
+  <link rel="stylesheet" href="/display-assets/display.css">
+  <script type="module" src="/display-assets/display.js"></script>
+</head>
+<body>
+  <header>
+    <p class="brand">PCC / Panthers E-Sports</p>
+    <h1>Published announcements</h1>
+    <p class="scope">Restricted course demo · Announcement screen only</p>
+  </header>
+  <main>
+    <p id="display-status" role="status" aria-live="polite">Published content has not loaded. JavaScript and a working feed are required.</p>
+    <article id="announcement" aria-labelledby="announcement-title" hidden>
+      <p class="eyebrow">From the lab</p>
+      <h2 id="announcement-title"></h2>
+      <p id="announcement-body"></p>
+    </article>
+    <noscript><p>JavaScript is required to load published announcements. No content is cached here.</p></noscript>
+  </main>
+  <footer>
+    <p>First eligible announcement only · Rotation is not implemented.<br>Next feed check: 10 seconds after each request completes.</p>
+    <button id="refresh" type="button" disabled>Refresh published content</button>
+  </footer>
+</body>
+</html>

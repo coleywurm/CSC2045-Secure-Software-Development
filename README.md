@@ -2,7 +2,7 @@
 
 CSC2045 Secure Software Development course project.
 
-**Current milestone: protected drafts and local explicit publication snapshots.** Sign-in and SQLite draft editing are merged. Publishing/withdrawal and a minimal anonymous JSON display feed are implemented locally, with new host/CI verification pending. Saving edits never changes a published copy; publishing requires a deliberate saved-version action. Auth/storage still require explicit private configuration and are off by default. No visual signage player/rotation, archive/delete, campus identity or student submissions are implemented. No deployment, real account/data setup or production readiness is claimed. See docs/publication-snapshots.md and docs/protected-draft-editor.md for scope and evidence.
+**Current milestone: published snapshots and a local minimal announcement screen.** Sign-in, private SQLite draft editing and explicit publish/withdraw snapshots are merged. A read-only `/display` screen is locally implemented with new host/CI verification pending. Saving never changes the public copy. The screen shows the first eligible published announcement, clears content on detected feed failure and does not rotate yet. Auth/storage still require explicit private configuration and are off by default; the unconfigured static screen cannot create a feed/database. No archive/delete, campus identity, student submissions, real account/data setup or deployment is claimed. See docs/public-snapshot-player.md and docs/publication-snapshots.md for scope/evidence.
 
 ## Prerequisites
 
@@ -72,7 +72,7 @@ The student approved Git author name Nicole and the account's GitHub no-reply em
 
 1. Review the completed Fedora/Ubuntu container foundation evidence in docs/container-workflow.md:42 passing tests on each host, healthy non-root app runtime and cleanup. Database storage isolation must be added with SQLite.
 2. GitHub Actions is active on main after reviewed PR#1 and passing branch/PR/post-merge checks. New increments still need their own reviewed publication and actual CI verification. See docs/automated-checks.md.
-3. Verify/review explicit publication/withdrawal and the JSON snapshot feed, then build the visual player/rotation and remaining approved content incrementally.
+3. Verify/review the minimal public announcement screen, then add rotation/navigation and remaining approved content incrementally.
 4. Add API/browser tests as those workflows exist.
 5. Deploy only after the environment/access plan is agreed and tested.
 
@@ -87,7 +87,7 @@ npm run test:browser
 npm run check:all
 ```
 
-npm test runs275 local Node/storage/HTTP cases with test concurrency capped at2. npm run test:browser runs44 sandboxed Chromium workflows; npm run check:all runs both suites. Earlier actual hosted results covered229Node/30browser cases; they do not verify this new publication increment automatically. Docker's lightweight test target runs Node/HTTP cases only, not Chromium. npm run lint runs pinned ESLint10.16.0 with the repository's explicit small rule set. npm run check combines syntax, lint and unit checks. The dependency audit is separate and only identifies known reported package vulnerabilities. The GitHub workflow runs installation, combined checks and the audit with read-only permissions; see docs/automated-checks.md for its findings policy, local evidence and remaining GitHub verification. npm run test:watch reruns unit tests while editing.
+npm test runs307 local Node/storage/HTTP cases with test concurrency capped at2. npm run test:browser runs67 sandboxed Chromium workflows; npm run check:all runs both suites. Actual PR#6/post-merge results covered275Node/44browser cases; they do not verify this new player increment automatically. Docker's lightweight test target runs Node/HTTP cases only, not Chromium. npm run lint runs pinned ESLint10.16.0 with the repository's explicit small rule set. npm run check combines syntax, lint and unit checks. The dependency audit is separate and only identifies known reported package vulnerabilities. The GitHub workflow runs installation, combined checks and the audit with read-only permissions; see docs/automated-checks.md for its findings policy, local evidence and remaining GitHub verification. npm run test:watch reruns unit tests while editing.
 
 Use WebStorm's package.json run arrow beside test or check, just as for start. Tests run separately from any existing development server and require no external database service, VPN, real-time delay or student data. SQLite tests create/remove isolated temporary databases; HTTP auth tests start/close temporary loopback listeners with synthetic credentials. They are not a full application/security audit. The earlier mockup checks are not tests of this new application's missing features.
 

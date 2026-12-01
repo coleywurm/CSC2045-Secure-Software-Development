@@ -3,6 +3,7 @@ import { createDemoAuth } from './auth/demo-auth.js';
 import { validateDemoAuthConfig } from './auth/demo-config.js';
 import { openDemoDraftStore } from './storage/demo-database.js';
 import { createDraftEditorRouter } from './http/draft-editor.js';
+import { sendDemoAsset } from './http/demo-assets.js';
 
 export function createApp({ demoAuth = null, now = Date.now, draftDatabasePath = null } = {}) {
   if (draftDatabasePath !== null && demoAuth === null) {
@@ -52,9 +53,19 @@ export function createApp({ demoAuth = null, now = Date.now, draftDatabasePath =
     }
   }
 
+  // Public fixed assets contain no account data and do not initialize sessions.
+  for (const [route, filename] of [
+    ['/display', 'display.html'],
+    ['/display-assets/display.css', 'display.css'],
+    ['/display-assets/display.js', 'display.js'],
+    ['/display-assets/display-feed-model.js', 'display-feed-model.js'],
+  ]) {
+    app.get(route, (_request, response) => sendDemoAsset(response, filename));
+  }
+
   app.get('/', (_request, response) => {
     response.type('text/plain').send(
-      'PCC E-Sports Digital Signage\nFresh application foundation. Public signage playback is not implemented yet.\n',
+      'PCC E-Sports Digital Signage\nRead-only announcement screen: /display. Rotation is not implemented yet.\n',
     );
   });
 
