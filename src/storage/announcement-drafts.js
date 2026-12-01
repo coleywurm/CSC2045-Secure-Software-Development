@@ -1,3 +1,4 @@
+import { upgradeManagementSchema } from './management-schema.js';
 import { upgradeInformationSchema } from './information-schema.js';
 import { INFORMATION_TYPES, validateInformationData } from '../web/information-data.js';
 import { DatabaseSync } from 'node:sqlite';
@@ -54,6 +55,18 @@ export class AnnouncementDraftStore {
     });
     try {
       this.#transaction(() => {
+      const revision = this.#database.prepare('PRAGMA user_version').get().user_version;
+      const originalColumns = this.#database.prepare('PRAGMA table_info(announcement_drafts)').all();
+      const contentColumns = ['title', 'body', 'starts_at', 'ends_at', 'content_type', 'target_at', 'content_data'];
+      const draftColumns = [...contentColumns, 'id', 'created_at', 'updated_at', 'version', 'display_priority', 'is_archived', 'management_version'];
+      const publicColumns = [...contentColumns, 'draft_id', 'public_id', 'source_version', 'publication_version', 'is_active', 'published_at', 'withdrawn_at'];
+      if (originalColumns.some((c) => !draftColumns.includes(c.name))
+          || this.#database.prepare('PRAGMA table_info(announcement_publications)').all().some((c) => !publicColumns.includes(c.name))) {
+        throw new Error('Custom database columns require a reviewed migration.');
+      }
+      if (revision < 2 && originalColumns.some((c) => ['display_priority', 'is_archived', 'management_version'].includes(c.name))) {
+        throw new Error('Incomplete management schema; review database before upgrade.');
+      }
       // Drafts and published snapshots remain separate tables.
       this.#database.exec(`
         CREATE TABLE IF NOT EXISTS announcement_drafts (
@@ -105,6 +118,7 @@ export class AnnouncementDraftStore {
         }
       }
       upgradeInformationSchema(this.#database);
+      upgradeManagementSchema(this.#database);
       });
     } catch (error) {
       this.#database.close();
@@ -127,7 +141,7 @@ export class AnnouncementDraftStore {
   }
 
   list() {
-    return this.#database.prepare(`SELECT ${SELECT_FIELDS} FROM announcement_drafts
+    return this.#database.prepare(`SELECT ${SELECT_FIELDS} FROM announcement_drafts WHERE is_archived = 0
       ORDER BY updated_at DESC, id DESC LIMIT 100`).all().map(contentView);
   }
 
@@ -146,7 +160,7 @@ export class AnnouncementDraftStore {
     const result = this.#database.prepare(`
       UPDATE announcement_drafts SET title = ?, body = ?, starts_at = ?, ends_at = ?,
         updated_at = MAX(updated_at, ?), version = version + 1, content_type = ?, target_at = ?, content_data = ?
-      WHERE id = ? AND version = ?
+      WHERE id = ? AND version = ? AND is_archived = 0
     `).run(draft.title, draft.body, draft.startsAt, draft.endsAt, timestamp,
       draft.contentType ?? 'announcement', draft.targetAt ?? null,
       draft.contentData ? JSON.stringify(draft.contentData) : null, id, expectedVersion);
@@ -162,6 +176,58 @@ export class AnnouncementDraftStore {
     const row = this.#database.prepare(`SELECT ${SELECT_FIELDS}
       FROM announcement_drafts WHERE id = ?`).get(id);
     return row ? contentView(row) : null;
+  }
+
+  managementStatus(id) {
+    requireDraftId(id);
+    const row = this.#database.prepare(`SELECT display_priority AS displayPriority,
+      is_archived AS archived, management_version AS managementVersion FROM announcement_drafts WHERE id = ?`).get(id);
+    if (!row) return null;
+    const snapshot = this.#database.prepare(`SELECT title, starts_at, ends_at FROM announcement_publications WHERE draft_id = ?`).get(id);
+    return { displayPriority: row.displayPriority, isArchived: row.archived === 1, managementVersion: row.managementVersion,
+      publicTitle: snapshot?.title ?? null, publicStartsAt: snapshot?.starts_at ?? null, publicEndsAt: snapshot?.ends_at ?? null };
+  }
+
+  managementList({ archived = false, after = 0 } = {}) {
+    if (typeof archived !== 'boolean' || !Number.isSafeInteger(after) || after < 0) throw new TypeError('Invalid management page.');
+    const rows = this.#database.prepare(`SELECT id FROM announcement_drafts WHERE is_archived = ? AND id > ? ORDER BY id ASC LIMIT 101`)
+      .all(Number(archived), after);
+    return { records: rows.slice(0, 100).map(({ id }) => ({ ...this.get(id), management: this.managementStatus(id), publication: this.publicationStatus(id) })),
+      limit: 100, nextAfter: rows.length > 100 ? rows[99].id : null };
+  }
+
+  manage(id, action, expected, priority) {
+    requireDraftId(id);
+    if (!['priority', 'archive', 'restore'].includes(action)) throw new TypeError('Unknown management action.');
+    if (!expected || Object.keys(expected).length !== 3 || !['version', 'publicationVersion', 'managementVersion'].every((key) => Object.hasOwn(expected, key))) {
+      throw new TypeError('Exact management version fields required.');
+    }
+    for (const key of ['version', 'managementVersion']) {
+      if (!Number.isSafeInteger(expected[key]) || expected[key] < 1 || expected[key] >= Number.MAX_SAFE_INTEGER) throw new TypeError('Invalid management version.');
+    }
+    requirePublicationVersion(expected.publicationVersion, true);
+    if (action === 'priority' ? !Number.isInteger(priority) || priority < 1 || priority > 999999 : priority !== undefined) throw new TypeError('Invalid display priority.');
+    return this.#transaction(() => {
+      const draft = this.get(id);
+      if (!draft) return null;
+      const state = this.publicationStatus(id);
+      const management = this.managementStatus(id);
+      if (draft.version !== expected.version || state.publicationVersion !== expected.publicationVersion
+          || management.managementVersion !== expected.managementVersion || management.isArchived !== (action === 'restore')) {
+        throw new PublicationConflictError();
+      }
+      if (action === 'priority') {
+        this.#database.prepare(`UPDATE announcement_drafts SET display_priority = ?, management_version = management_version + 1 WHERE id = ?`).run(priority, id);
+      } else {
+        this.#database.prepare(`UPDATE announcement_drafts SET is_archived = ?, version = version + 1,
+          management_version = management_version + 1 WHERE id = ?`).run(Number(action === 'archive'), id);
+        if (action === 'archive' && state.isPublished) {
+          this.#database.prepare(`UPDATE announcement_publications SET is_active = 0,
+            publication_version = publication_version + 1, withdrawn_at = ? WHERE draft_id = ?`).run(this.#publicationTime(state), id);
+        }
+      }
+      return { ...this.get(id), management: this.managementStatus(id), publication: this.publicationStatus(id) };
+    });
   }
 
   publicationStatus(id) {
@@ -208,6 +274,7 @@ export class AnnouncementDraftStore {
       const draft = this.get(id);
       if (!draft) return null;
       const state = this.publicationStatus(id);
+      if (this.managementStatus(id).isArchived) throw new PublicationConflictError();
       if (draft.version !== expectedDraftVersion || state.publicationVersion !== expectedPublicationVersion) {
         throw new PublicationConflictError();
       }
@@ -225,6 +292,7 @@ export class AnnouncementDraftStore {
         title: draft.title, body: draft.body, startsAt: draft.startsAt, endsAt: draft.endsAt,
         contentType: draft.contentType, targetAt: draft.targetAt, contentData: draft.contentData,
       });
+      if (state.publicationVersion >= Number.MAX_SAFE_INTEGER) throw new PublicationConflictError();
       const timestamp = this.#publicationTime(state);
       this.#database.prepare(`
         INSERT INTO announcement_publications
@@ -268,11 +336,12 @@ export class AnnouncementDraftStore {
     const now = this.#now();
     if (!isStoredTimestamp(now)) throw new Error('Invalid feed clock.');
     // Filter before LIMIT so future/expired rows cannot crowd out eligible ones.
-    const rows = this.#database.prepare(`SELECT public_id AS id, title, body,
-      starts_at AS startsAt, ends_at AS endsAt, content_type AS contentType,
-      target_at AS targetAt, content_data AS contentData FROM announcement_publications
-      WHERE is_active = 1 AND (starts_at IS NULL OR starts_at <= ?)
-        AND (ends_at IS NULL OR ends_at > ?) ORDER BY draft_id ASC LIMIT 100`).all(now, now);
+    const rows = this.#database.prepare(`SELECT p.public_id AS id, p.title, p.body,
+      p.starts_at AS startsAt, p.ends_at AS endsAt, p.content_type AS contentType,
+      p.target_at AS targetAt, p.content_data AS contentData FROM announcement_publications p
+      JOIN announcement_drafts d ON d.id = p.draft_id
+      WHERE p.is_active = 1 AND d.is_archived = 0 AND (p.starts_at IS NULL OR p.starts_at <= ?)
+        AND (p.ends_at IS NULL OR p.ends_at > ?) ORDER BY d.display_priority ASC, p.draft_id ASC LIMIT 100`).all(now, now);
     return { serverNow: now, limit: 100,
       items: rows.filter((row) => isWithinDisplayWindow(row, now)).map(contentView) };
   }

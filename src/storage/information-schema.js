@@ -4,7 +4,7 @@ export function upgradeInformationSchema(database) {
   const upgraded = tables.map((table) => database.prepare(`PRAGMA table_info(${table})`).all()
     .some((column) => column.name === 'content_data'));
   const revision = database.prepare('PRAGMA user_version').get().user_version;
-  if (revision === 1 && upgraded.every(Boolean)) return;
+  if ([1, 2].includes(revision) && upgraded.every(Boolean)) return;
   if (revision !== 0) throw new Error('Unsupported schema revision; review database before upgrade.');
   if (upgraded.some(Boolean) && !upgraded.every(Boolean)) throw new Error('Incomplete information schema; review database before upgrade.');
   const informationTypes = "'hours','rules','rankings','signup','news-placeholder','photo-placeholder'";

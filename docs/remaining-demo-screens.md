@@ -1,4 +1,6 @@
-# Remaining restricted-demo screen concepts — local checkpoint
+# Remaining restricted-demo screen concepts — original checkpoint
+
+Subsequent status: separately approved PR#11 merged as babc680; actual push46754729081/PR46754738607/post-main46755724059 passed443Node/131Chromium. The new local priority/archive/private restore/schema2 extension is documented in staff-playlist-management.md (495Node/156Chromium, new host/CI pending). The rest of this guide retains the reviewed original screen checkpoint, including its then-pending hosted status.
 
 ## Scope, not a full MVP
 
