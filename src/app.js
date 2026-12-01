@@ -37,6 +37,19 @@ export function createApp({ demoAuth = null, now = Date.now, draftDatabasePath =
     };
     app.locals.closeDemoAuth = app.locals.closeResources; // Existing test/preview cleanup contract.
     app.use(auth.router);
+    if (store !== null) {
+      // Read-only, anonymous, snapshot-only projection. Never serialize a staff view.
+      app.get('/api/display-feed', (request, response) => {
+        if (Object.keys(request.query).length !== 0) {
+          return response.status(400).json({ error: 'Display feed query parameters are not supported.' });
+        }
+        try {
+          response.json({ items: store.displayFeed(), limit: 100 });
+        } catch {
+          response.status(503).json({ error: 'Display feed unavailable.' });
+        }
+      });
+    }
   }
 
   app.get('/', (_request, response) => {

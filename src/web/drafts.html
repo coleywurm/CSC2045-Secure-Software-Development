@@ -13,7 +13,7 @@
     <header>
       <p class="eyebrow">PCC E-Sports · Restricted course demo</p>
       <h1>Announcement drafts</h1>
-      <p>Save private work in progress. <strong>Saving does not publish.</strong> No public playlist exists yet.</p>
+      <p>Save private work in progress. <strong>Saving does not publish.</strong> Published snapshots have a read-only JSON feed; no visual player exists yet.</p>
       <nav aria-label="Staff navigation">
         <a href="/auth/sign-in">Session status</a>
         <button id="editor-sign-out" type="button" class="secondary" disabled>Sign out</button>
@@ -26,7 +26,7 @@
     <div id="editor-workspace" class="workspace" hidden>
       <aside aria-labelledby="draft-list-heading">
         <h2 id="draft-list-heading">Saved drafts</h2>
-        <p class="help">Latest 100 drafts. All are unpublished.</p>
+        <p class="help">Latest 100 private drafts. A published copy is managed separately.</p>
         <fieldset id="list-controls" disabled>
           <legend class="visually-hidden">Draft selection</legend>
           <button id="new-draft" type="button">New draft</button>
@@ -57,10 +57,34 @@
             <p class="help">Reloading, selecting another draft or choosing New draft discards unsaved edits. A conflict never silently replaces your typed text.</p>
           </fieldset>
         </form>
+        <section id="publication-panel" class="publication" aria-labelledby="publication-heading" hidden>
+          <h2 id="publication-heading">Publication</h2>
+          <p id="publication-status"></p>
+          <p class="help">Publishing copies a saved version. Later saves do not change that copy. Its saved schedule controls when it appears in the feed.</p>
+          <button id="publication-refresh" type="button" class="secondary">Refresh publication status</button>
+          <fieldset id="publication-actions" disabled>
+            <legend class="visually-hidden">Deliberate publication actions</legend>
+            <button id="review-publication" type="button">Review publication</button>
+            <button id="withdraw-publication" type="button" class="secondary" disabled>Withdraw published copy</button>
+            <div id="publication-review" class="notice" hidden>
+              <h3 id="publication-review-heading">Review saved version</h3>
+              <p id="publication-review-title"></p>
+              <p id="publication-review-body" class="plain-text"></p>
+              <p id="publication-review-schedule" class="help"></p>
+              <p>This makes this saved copy available without staff login when its schedule is eligible. It replaces any current copy immediately; a future or expired schedule can leave it out of the feed. It does not publish unsaved form text.</p>
+              <label class="consent" for="publication-consent">
+                <input id="publication-consent" type="checkbox">
+                I want to publish this saved version.
+              </label>
+              <button id="confirm-publication" type="button" disabled>Publish reviewed version</button>
+            </div>
+          </fieldset>
+          <p class="help"><a href="/api/display-feed" target="_blank" rel="noopener noreferrer">Read-only display feed (JSON)</a>. This is not a complete signage player.</p>
+        </section>
       </section>
     </div>
     <noscript><p class="notice">JavaScript is required for the editor. Draft controls remain disabled without it.</p></noscript>
-    <footer>Synthetic demo content only. No publish, delete or archive operation is available in this increment.</footer>
+    <footer>Synthetic demo content only. Explicit publication/withdrawal is available; delete, archive, revision restore and rotation are not.</footer>
   </main>
 </body>
 </html>

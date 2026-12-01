@@ -1,3 +1,5 @@
+import { createPublicationControls } from '/staff/publication-controls.js';
+
 const byId = (id) => document.getElementById(id);
 const workspace = byId('editor-workspace');
 const form = byId('draft-form');
@@ -29,6 +31,22 @@ class RequestError extends Error {
 }
 class InputError extends Error {}
 
+const publications = createPublicationControls({
+  request, loadCsrf, announce,
+  getDraft: () => current,
+  isDirty: () => {
+    if (!current) return true;
+    try {
+      return title.value !== current.title || body.value !== current.body
+        || readTime(startsAt) !== current.startsAt || readTime(endsAt) !== current.endsAt;
+    } catch { return true; }
+  },
+  isAllowed: () => verified && !saveUnconfirmed,
+  onBusy: setBusy, handleError,
+  errorStatus: (error) => error instanceof RequestError ? error.status : null,
+  onUnconfirmed: () => connectionFailed(false),
+});
+
 function announce(text, error = false) {
   message.textContent = text;
   message.dataset.error = String(error);
@@ -44,6 +62,7 @@ function setBusy(value) {
   save.disabled = value || !verified || saveUnconfirmed;
   reload.disabled = value || !verified || current === null;
   form.setAttribute('aria-busy', String(value));
+  publications.setBusy(value);
 }
 async function request(path, { method = 'GET', data } = {}) {
   const response = await fetch(path, {
@@ -87,6 +106,7 @@ function resetDraft() {
   heading.textContent = 'New draft';
   versionNote.textContent = 'Not saved yet.';
   save.textContent = 'Save draft';
+  publications.reset();
   renderList();
 }
 function formatTime(value) {
@@ -106,7 +126,8 @@ function selectDraft(draft) {
       || draft.version <= 0 || typeof draft.title !== 'string' || typeof draft.body !== 'string') {
     throw new Error('Invalid draft response.');
   }
-  // Validate both controls before changing any field or selected record.
+  // Validate status and both controls before changing any field or selected record.
+  publications.validate(draft.publication);
   const start = formatTime(draft.startsAt);
   const end = formatTime(draft.endsAt);
   startsAt.value = start;
@@ -117,8 +138,9 @@ function selectDraft(draft) {
   hasEditorState = true;
   saveUnconfirmed = false;
   heading.textContent = `Edit draft #${draft.id}`;
-  versionNote.textContent = `Draft #${draft.id} · loaded version ${draft.version} · unpublished`;
+  versionNote.textContent = `Draft #${draft.id} · loaded version ${draft.version} · private draft`;
   save.textContent = 'Save changes';
+  publications.setDraft(draft);
   renderList();
 }
 function endSession() {
@@ -179,6 +201,7 @@ async function initialize() {
     workspace.hidden = false;
     announce(saveUnconfirmed
       ? 'Reconnected. Previous save result is unknown. Inspect a saved draft or choose New draft before saving again.'
+      : publications.isUnconfirmed() ? 'Reconnected. Publication result is unknown. Refresh publication status or reload the saved draft before acting again.'
       : recovering ? 'Reconnected. Retained edits have not been saved. Reload a saved version if needed.'
         : 'Drafts loaded. Saving does not publish.');
   } catch (error) {
@@ -224,6 +247,7 @@ form.addEventListener('submit', async (event) => {
     heading.focus();
   } catch (error) { handleError(error, writeAttempted); } finally { setBusy(false); }
 });
+form.addEventListener('input', () => publications.invalidateReview());
 byId('new-draft').addEventListener('click', () => {
   if (busy || !verified) return;
   resetDraft();
