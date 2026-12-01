@@ -10,6 +10,15 @@ const title = byId('draft-title');
 const body = byId('draft-body');
 const startsAt = byId('draft-start');
 const endsAt = byId('draft-end');
+const contentType = byId('draft-type');
+const targetAt = byId('draft-target');
+function syncType() {
+  const countdown = contentType.value === 'countdown';
+  byId('countdown-fields').hidden = !countdown;
+  targetAt.disabled = !countdown;
+  targetAt.required = countdown;
+  if (!countdown) targetAt.value = '';
+}
 const heading = byId('draft-heading');
 const versionNote = byId('draft-version');
 const save = byId('save-draft');
@@ -38,7 +47,9 @@ const publications = createPublicationControls({
     if (!current) return true;
     try {
       return title.value !== current.title || body.value !== current.body
-        || readTime(startsAt) !== current.startsAt || readTime(endsAt) !== current.endsAt;
+        || readTime(startsAt) !== current.startsAt || readTime(endsAt) !== current.endsAt
+        || contentType.value !== (current.contentType ?? 'announcement')
+        || readTime(targetAt) !== (current.targetAt ?? null);
     } catch { return true; }
   },
   isAllowed: () => verified && !saveUnconfirmed,
@@ -69,7 +80,8 @@ async function request(path, { method = 'GET', data } = {}) {
     method, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
     signal: AbortSignal.timeout(10_000),
     headers: ['POST', 'PUT'].includes(method)
-      ? { 'content-type': 'application/json', 'x-csrf-token': csrfToken } : {},
+      ? { 'content-type': 'application/json', 'x-csrf-token': csrfToken,
+        ...(path.endsWith('/publish') ? { 'x-publication-review-version': '2' } : {}) } : {},
     body: data === undefined ? undefined : JSON.stringify(data),
   });
   if (!response.ok) {
@@ -100,6 +112,7 @@ function renderList() {
 }
 function resetDraft() {
   form.reset();
+  syncType();
   current = null;
   hasEditorState = true;
   saveUnconfirmed = false;
@@ -117,7 +130,7 @@ function formatTime(value) {
   probe.step = '0.001';
   probe.value = new Date(value).toISOString().slice(0, -1);
   if (!probe.value || Date.parse(`${probe.value}Z`) !== value) {
-    throw new InputError('That saved schedule cannot be shown by this browser. The previous draft and typed fields are unchanged.');
+    throw new InputError('That saved time cannot be shown by this browser. The previous draft and typed fields are unchanged.');
   }
   return probe.value;
 }
@@ -130,6 +143,14 @@ function selectDraft(draft) {
   publications.validate(draft.publication);
   const start = formatTime(draft.startsAt);
   const end = formatTime(draft.endsAt);
+  const kind = draft.contentType === undefined ? 'announcement' : draft.contentType;
+  if (!['announcement', 'countdown'].includes(kind)
+      || (kind === 'countdown' && !Number.isSafeInteger(draft.targetAt))
+      || (kind === 'announcement' && draft.targetAt !== undefined && draft.targetAt !== null)) throw new Error('Invalid content response.');
+  const target = formatTime(draft.targetAt ?? null);
+  contentType.value = kind;
+  targetAt.value = target;
+  syncType();
   startsAt.value = start;
   endsAt.value = end;
   title.value = draft.title;
@@ -230,7 +251,9 @@ form.addEventListener('submit', async (event) => {
   announce('Saving draft…');
   let writeAttempted = false;
   try {
-    const input = { title: title.value, body: body.value, startsAt: readTime(startsAt), endsAt: readTime(endsAt) };
+    const input = { title: title.value, body: body.value, startsAt: readTime(startsAt), endsAt: readTime(endsAt),
+      contentType: contentType.value, targetAt: readTime(targetAt) };
+    if (input.contentType === 'countdown' && input.targetAt === null) throw new InputError('Enter a countdown target in UTC.');
     if (!input.title.trim() || !input.body.trim()) throw new InputError('Title and announcement text must not be blank.');
     if (input.startsAt !== null && input.endsAt !== null && input.endsAt <= input.startsAt) {
       throw new InputError('End must be later than start.');
@@ -248,6 +271,7 @@ form.addEventListener('submit', async (event) => {
   } catch (error) { handleError(error, writeAttempted); } finally { setBusy(false); }
 });
 form.addEventListener('input', () => publications.invalidateReview());
+contentType.addEventListener('change', () => { syncType(); publications.invalidateReview(); });
 byId('new-draft').addEventListener('click', () => {
   if (busy || !verified) return;
   resetDraft();

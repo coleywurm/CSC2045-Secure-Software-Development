@@ -45,7 +45,7 @@ export function createApp({ demoAuth = null, now = Date.now, draftDatabasePath =
           return response.status(400).json({ error: 'Display feed query parameters are not supported.' });
         }
         try {
-          response.json({ items: store.displayFeed(), limit: 100 });
+          response.json(store.displayEnvelope());
         } catch {
           response.status(503).json({ error: 'Display feed unavailable.' });
         }
@@ -60,6 +60,7 @@ export function createApp({ demoAuth = null, now = Date.now, draftDatabasePath =
     ['/display-assets/display.js', 'display.js'],
     ['/display-assets/display-feed-model.js', 'display-feed-model.js'],
     ['/display-assets/announcement-playlist.js', 'announcement-playlist.js'],
+    ['/display-assets/countdown.js', 'countdown.js'],
   ]) {
     app.get(route, (_request, response) => sendDemoAsset(response, filename));
   }

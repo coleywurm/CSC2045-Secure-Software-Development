@@ -4,7 +4,7 @@ import { parseDisplayFeed } from '../src/web/display-feed-model.js';
 import { DRAFT_LIMITS } from '../src/domain/announcement-draft.js';
 
 const item = { id: '577bef84-63ba-4a97-a6cd-a4119d4ff165', title: 'Synthetic title', body: 'Synthetic body', startsAt: null, endsAt: null };
-const feed = (items = [item]) => ({ items, limit: 100 });
+const feed = (items = [item]) => ({ items, limit: 100, serverNow: 100 });
 test('empty feed and valid cloned public projection preserve literal text, newlines and zero', () => {
   assert.deepEqual(parseDisplayFeed(feed([])), []);
   const raw = { ...item, body: '<script>fictional</script>\nSecond line.', startsAt: 0, endsAt: 1 };
@@ -20,9 +20,12 @@ test('client bounds match saved announcement limits including maximum UTC date r
   assert.throws(() => parseDisplayFeed(feed([{ ...raw, body: raw.body + 'B' }])));
 });
 for (const [name, value] of [
-  ['null', null], ['array', []], ['missing items', { limit: 100 }],
-  ['missing limit', { items: [] }], ['wrong limit', { items: [], limit: 101 }],
-  ['non-array items', { items: {}, limit: 100 }],
+  ['null', null], ['array', []], ['missing items', { limit: 100, serverNow: 100 }],
+  ['missing limit', { items: [], serverNow: 100 }], ['wrong limit', { items: [], limit: 101, serverNow: 100 }],
+  ['non-array items', { items: {}, limit: 100, serverNow: 100 }],
+  ['missing server time', { items: [], limit: 100 }],
+  ['null server time', { ...feed(), serverNow: null }],
+  ['invalid server time', { ...feed(), serverNow: NaN }],
   ['private root field', { ...feed(), drafts: [] }],
   ['over-cap list', feed(Array(101).fill(item))],
 ]) {

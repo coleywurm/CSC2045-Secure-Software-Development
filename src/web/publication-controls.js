@@ -30,7 +30,7 @@ export function createPublicationControls({
     consent.checked = false;
     preview.hidden = true;
     confirm.disabled = true;
-    for (const id of ['publication-review-title', 'publication-review-body', 'publication-review-schedule']) {
+    for (const id of ['publication-review-title', 'publication-review-body', 'publication-review-schedule', 'publication-review-type']) {
       byId(id).textContent = '';
     }
   }
@@ -91,6 +91,9 @@ export function createPublicationControls({
     byId('publication-review-body').textContent = draft.body;
     const time = (value) => value === null ? 'no bound' : new Date(value).toISOString();
     byId('publication-review-schedule').textContent = `Starts: ${time(draft.startsAt)} · Ends: ${time(draft.endsAt)} (UTC)`;
+    byId('publication-review-type').textContent = draft.contentType === 'countdown'
+      ? `Countdown · Target (UTC): ${new Date(draft.targetAt).toISOString()} · At zero: Countdown complete`
+      : 'Announcement · No countdown target';
     consent.checked = false;
     preview.hidden = false;
     setBusy(false);

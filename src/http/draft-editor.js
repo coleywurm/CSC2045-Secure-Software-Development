@@ -51,7 +51,8 @@ export function createDraftEditorRouter(store) {
   });
   router.post('/api/drafts/:id/publish', express.json({ limit: '2kb' }), requireJson, (request, response) => {
     requireActionFields(request.body, ['version', 'publicationVersion']);
-    const state = store.publish(parseId(request.params.id), request.body.version, request.body.publicationVersion);
+    const state = store.publish(parseId(request.params.id), request.body.version, request.body.publicationVersion,
+      request.get('x-publication-review-version') === '2' ? 2 : 1);
     if (!state) return response.status(404).json({ error: 'Draft not found.' });
     response.json(state);
   });
