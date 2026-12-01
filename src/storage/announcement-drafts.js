@@ -1,5 +1,5 @@
 import { upgradeInformationSchema } from './information-schema.js';
-import { validateInformationData } from '../web/information-data.js';
+import { INFORMATION_TYPES, validateInformationData } from '../web/information-data.js';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { isWithinDisplayWindow } from '../domain/display-window.js';
@@ -211,11 +211,14 @@ export class AnnouncementDraftStore {
       if (draft.version !== expectedDraftVersion || state.publicationVersion !== expectedPublicationVersion) {
         throw new PublicationConflictError();
       }
-      if (draft.contentType === 'countdown' && ![2, 3].includes(reviewVersion)) {
+      if (draft.contentType === 'countdown' && ![2, 3, 4].includes(reviewVersion)) {
         throw new TypeError('Reload the editor: countdown-aware publication review is required.');
       }
-      if (['hours', 'rules'].includes(draft.contentType) && reviewVersion !== 3) {
+      if (['hours', 'rules'].includes(draft.contentType) && ![3, 4].includes(reviewVersion)) {
         throw new TypeError('Reload the editor: complete hours/rules publication review is required.');
+      }
+      if (INFORMATION_TYPES.includes(draft.contentType) && !['hours', 'rules'].includes(draft.contentType) && reviewVersion !== 4) {
+        throw new TypeError('Reload the editor: complete demo-screen publication review is required.');
       }
       // Revalidate the stored saved version; never accept caller-supplied content here.
       const snapshot = validateAnnouncementDraft({
