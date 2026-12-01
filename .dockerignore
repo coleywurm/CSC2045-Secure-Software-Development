@@ -8,3 +8,5 @@
 !src/**
 !tests/
 !tests/**
+!scripts/
+!scripts/create-demo-credentials.js

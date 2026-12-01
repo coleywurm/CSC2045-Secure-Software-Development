@@ -1,6 +1,7 @@
 import express from 'express';
+import { createDemoAuth } from './auth/demo-auth.js';
 
-export function createApp() {
+export function createApp({ demoAuth = null, now = Date.now } = {}) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -10,6 +11,12 @@ export function createApp() {
     response.set('Cache-Control', 'no-store');
     next();
   });
+
+  if (demoAuth !== null) {
+    const auth = createDemoAuth(demoAuth, { now });
+    app.locals.closeDemoAuth = auth.close;
+    app.use(auth.router);
+  }
 
   app.get('/', (_request, response) => {
     response.type('text/plain').send(
