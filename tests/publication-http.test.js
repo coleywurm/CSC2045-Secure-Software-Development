@@ -1,0 +1,284 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer, request as httpRequest } from 'node:http';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createApp } from '../src/app.js';
+import { hashPassword } from '../src/auth/password.js';
+
+const username = 'demo-publisher';
+const password = 'Synthetic publication API password only!';
+const passwordHash = await hashPassword(password);
+const input = { title: 'Synthetic public title', body: 'Allowed public text.', startsAt: null, endsAt: null };
+async function fixture(t, configured = true) {
+  const directory = mkdtempSync(join(tmpdir(), 'pcc-publication-api-'));
+  const server = createServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  let now = 100;
+  const makeApp = () => createApp({
+    demoAuth: { username, passwordHash, sessionSecret: 'f'.repeat(64), origin },
+    draftDatabasePath: configured ? join(directory, 'test.sqlite') : null, now: () => now,
+  });
+  let app = makeApp();
+  server.on('request', (request, response) => app(request, response));
+  t.after(async () => {
+    app.locals.closeResources();
+    await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
+    rmSync(directory, { recursive: true, force: true });
+  });
+  const client = () => ({
+    cookie: '', token: null,
+    request(path, { method = 'GET', data, csrf = true, includeOrigin = true, headers = {} } = {}) {
+      return new Promise((resolve, reject) => {
+        const request = httpRequest(`${origin}${path}`, {
+          method, headers: {
+            ...(this.cookie ? { cookie: this.cookie } : {}),
+            ...(includeOrigin ? { origin } : {}),
+            ...(data !== undefined ? { 'content-type': 'application/json' } : {}),
+            ...(csrf && this.token ? { 'x-csrf-token': this.token } : {}), ...headers,
+          },
+        }, (response) => {
+          for (const value of response.headers['set-cookie'] ?? []) this.cookie = value.split(';')[0];
+          let text = '';
+          response.setEncoding('utf8');
+          response.on('data', (chunk) => { text += chunk; });
+          response.on('end', () => resolve({ status: response.statusCode, headers: response.headers, text, data: text ? JSON.parse(text) : null }));
+          response.on('error', reject);
+        });
+        request.on('error', reject);
+        request.setTimeout(10000, () => request.destroy(new Error('Test request timed out.')));
+        request.end(data === undefined ? undefined : JSON.stringify(data));
+      });
+    },
+    async login() {
+      this.token = (await this.request('/auth/csrf')).data.csrfToken;
+      const result = await this.request('/auth/login', { method: 'POST', data: { username, password } });
+      assert.equal(result.status, 200);
+      this.token = result.data.csrfToken;
+    },
+    async create(data = input) {
+      const result = await this.request('/staff/api/drafts', { method: 'POST', data });
+      assert.equal(result.status, 201);
+      return result.data;
+    },
+  });
+  return { client, setNow: (value) => { now = value; }, restart: () => { app.locals.closeResources(); app = makeApp(); } };
+}
+
+test('anonymous feed is empty for private drafts and does not create a session or leak metadata', async (t) => {
+  const f = await fixture(t);
+  const staff = f.client();
+  await staff.login();
+  await staff.create({ ...input, body: 'Private unsaved-publication text.' });
+  const response = await f.client().request('/api/display-feed', { includeOrigin: false });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.data, { items: [], limit: 100 });
+  assert.equal(response.headers['set-cookie'], undefined);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  assert.match(response.headers['content-type'], /application\/json/);
+  assert.equal(response.headers['x-content-type-options'], 'nosniff');
+  assert.equal(response.text.includes('Private unsaved-publication text.'), false);
+});
+
+test('publish is a protected deliberate action and the public projection excludes staff/system fields', async (t) => {
+  const f = await fixture(t);
+  const staff = f.client();
+  await staff.login();
+  const draft = await staff.create();
+  const result = await staff.request(`/staff/api/drafts/${draft.id}/publish`, {
+    method: 'POST', data: { version: 1, publicationVersion: 0 },
+  });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.isPublished, true);
+  const feed = await f.client().request('/api/display-feed', { includeOrigin: false });
+  const [item] = feed.data.items;
+  assert.deepEqual(Object.keys(item).sort(), ['body', 'endsAt', 'id', 'startsAt', 'title']);
+  assert.deepEqual(item, { id: result.data.publicId, ...input });
+  assert.notEqual(item.id, String(draft.id));
+  for (const field of ['publicationVersion', 'sourceVersion', 'createdAt', 'updatedAt', 'username', 'passwordHash', 'csrfToken']) {
+    assert.equal(Object.hasOwn(item, field), false);
+  }
+  assert.equal(feed.headers['set-cookie'], undefined);
+  assert.equal((await staff.request(`/staff/api/drafts/${draft.id}`)).data.version, 1);
+});
+
+test('saving edited text and schedules never updates a public snapshot until republished', async (t) => {
+  const f = await fixture(t);
+  const staff = f.client();
+  await staff.login();
+  await staff.create();
+  await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data: { version: 1, publicationVersion: 0 } });
+  const before = (await f.client().request('/api/display-feed')).data;
+  await staff.request('/staff/api/drafts/1', {
+    method: 'PUT', data: { ...input, body: 'PRIVATE new body.', startsAt: 1000, version: 1 },
+  });
+  assert.deepEqual((await f.client().request('/api/display-feed')).data, before);
+  const state = (await staff.request('/staff/api/drafts/1/publication')).data;
+  assert.equal(state.sourceVersion, 1);
+  assert.equal(state.publicationVersion, 1);
+  assert.equal((await staff.request('/staff/api/drafts/1/publish', {
+    method: 'POST', data: { version: 2, publicationVersion: 1 },
+  })).status, 200);
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+  f.setNow(1000);
+  assert.equal((await f.client().request('/api/display-feed')).data.items[0].body, 'PRIVATE new body.');
+});
+
+test('anonymous publication metadata/actions are rejected even with well-formed bodies', async (t) => {
+  const f = await fixture(t);
+  const staff = f.client();
+  await staff.login();
+  await staff.create();
+  const anonymous = f.client();
+  anonymous.token = (await anonymous.request('/auth/csrf')).data.csrfToken;
+  for (const [path, method, data] of [
+    ['/staff/api/drafts/1/publication', 'GET', undefined],
+    ['/staff/api/drafts/1/publish', 'POST', { version: 1, publicationVersion: 0 }],
+    ['/staff/api/drafts/1/withdraw', 'POST', { publicationVersion: 1 }],
+  ]) assert.equal((await anonymous.request(path, { method, data })).status, 401);
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+});
+
+test('both actions enforce CSRF and exact Origin without changing publication state', async (t) => {
+  const f = await fixture(t);
+  const staff = f.client();
+  await staff.login();
+  await staff.create();
+  for (const options of [
+    { csrf: false }, { headers: { 'x-csrf-token': 'a'.repeat(64) } },
+    { includeOrigin: false }, { headers: { origin: 'http://evil.example' } },
+  ]) {
+    assert.equal((await staff.request('/staff/api/drafts/1/publish', {
+      method: 'POST', data: { version: 1, publicationVersion: 0 }, ...options,
+    })).status, 403);
+  }
+  await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data: { version: 1, publicationVersion: 0 } });
+  for (const options of [
+    { csrf: false }, { headers: { 'x-csrf-token': 'b'.repeat(64) } },
+    { includeOrigin: false }, { headers: { origin: 'http://evil.example' } },
+  ]) {
+    assert.equal((await staff.request('/staff/api/drafts/1/withdraw', {
+      method: 'POST', data: { publicationVersion: 1 }, ...options,
+    })).status, 403);
+  }
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 1);
+  assert.equal((await staff.request('/staff/api/drafts/1/publication')).data.publicationVersion, 1);
+});
+
+for (const [label, data] of [
+  ['missing version', { publicationVersion: 0 }], ['missing publication version', { version: 1 }],
+  ['forged text', { version: 1, publicationVersion: 0, body: 'Not the stored draft.' }],
+  ['caller role', { version: 1, publicationVersion: 0, role: 'publisher' }],
+  ['text version', { version: '1', publicationVersion: 0 }],
+  ['invalid publication version', { version: 1, publicationVersion: -1 }],
+]) {
+  test(`publish rejects ${label}, not caller-chosen snapshot content`, async (t) => {
+    const f = await fixture(t);
+    const staff = f.client();
+    await staff.login(); await staff.create();
+    assert.equal((await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data })).status, 400);
+    assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+  });
+}
+
+test('stale draft or publication actions conflict rather than leaking unreviewed changes', async (t) => {
+  const f = await fixture(t);
+  const staff = f.client();
+  await staff.login(); await staff.create();
+  await staff.request('/staff/api/drafts/1', { method: 'PUT', data: { ...input, body: 'New saved body.', version: 1 } });
+  assert.equal((await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data: { version: 1, publicationVersion: 0 } })).status, 409);
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+  await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data: { version: 2, publicationVersion: 0 } });
+  await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data: { version: 2, publicationVersion: 1 } });
+  assert.equal((await staff.request('/staff/api/drafts/1/withdraw', { method: 'POST', data: { publicationVersion: 1 } })).status, 409);
+  assert.equal((await f.client().request('/api/display-feed')).data.items[0].body, 'New saved body.');
+});
+
+test('withdrawal removes the anonymous copy immediately without deleting the private draft', async (t) => {
+  const f = await fixture(t);
+  const staff = f.client();
+  await staff.login(); await staff.create();
+  await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data: { version: 1, publicationVersion: 0 } });
+  const result = await staff.request('/staff/api/drafts/1/withdraw', { method: 'POST', data: { publicationVersion: 1 } });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.isPublished, false);
+  assert.equal(result.data.publicationVersion, 2);
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+  assert.equal((await staff.request('/staff/api/drafts/1')).data.body, input.body);
+  assert.equal((await staff.request('/staff/api/drafts/1')).data.version, 1);
+});
+
+test('publication and withdrawal survive app restart without restoring staff login', async (t) => {
+  const f = await fixture(t);
+  const staff = f.client();
+  await staff.login(); await staff.create();
+  await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data: { version: 1, publicationVersion: 0 } });
+  const before = (await f.client().request('/api/display-feed')).data;
+  f.restart();
+  assert.deepEqual((await f.client().request('/api/display-feed')).data, before);
+  assert.equal((await staff.request('/staff/api/drafts/1/publication')).status, 401);
+  await staff.login();
+  await staff.request('/staff/api/drafts/1/withdraw', { method: 'POST', data: { publicationVersion: 1 } });
+  f.restart();
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+});
+
+test('eligibility is controlled by server clock and feed is read-only without preview/query bypasses', async (t) => {
+  const f = await fixture(t);
+  const staff = f.client();
+  await staff.login(); await staff.create({ ...input, startsAt: 200, endsAt: 300 });
+  await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data: { version: 1, publicationVersion: 0 } });
+  const anonymous = f.client();
+  assert.equal((await anonymous.request('/api/display-feed')).data.items.length, 0);
+  for (const query of ['now=99999999', 'drafts=true', 'preview=1']) {
+    assert.equal((await anonymous.request(`/api/display-feed?${query}`)).status, 400);
+  }
+  assert.equal((await anonymous.request('/api/display-feed', { method: 'POST', data: {} })).status, 404);
+  f.setNow(200); assert.equal((await anonymous.request('/api/display-feed')).data.items.length, 1);
+  f.setNow(300); assert.equal((await anonymous.request('/api/display-feed')).data.items.length, 0);
+});
+
+test('unavailable feed clock fails closed with a generic response, not private fields', async (t) => {
+  const f = await fixture(t);
+  const staff = f.client();
+  await staff.login(); await staff.create();
+  await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data: { version: 1, publicationVersion: 0 } });
+  f.setNow(NaN);
+  const response = await f.client().request('/api/display-feed');
+  assert.equal(response.status, 503);
+  assert.deepEqual(response.data, { error: 'Display feed unavailable.' });
+  assert.equal(response.text.includes(input.body), false);
+});
+
+test('withdraw rejects unknown fields and invalid versions without removing the public copy', async (t) => {
+  const f = await fixture(t);
+  const staff = f.client();
+  await staff.login(); await staff.create();
+  await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data: { version: 1, publicationVersion: 0 } });
+  for (const data of [{}, { publicationVersion: 0 }, { publicationVersion: '1' }, { publicationVersion: 1, version: 1 }]) {
+    assert.equal((await staff.request('/staff/api/drafts/1/withdraw', { method: 'POST', data })).status, 400);
+  }
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 1);
+  assert.equal((await staff.request('/staff/api/drafts/1/publication')).data.publicationVersion, 1);
+});
+
+test('missing IDs and oversized or nonobject action bodies do not change snapshot state', async (t) => {
+  const f = await fixture(t);
+  const staff = f.client();
+  await staff.login(); await staff.create();
+  assert.equal((await staff.request('/staff/api/drafts/999/publication')).status, 404);
+  assert.equal((await staff.request('/staff/api/drafts/999/publish', { method: 'POST', data: { version: 1, publicationVersion: 0 } })).status, 404);
+  assert.equal((await staff.request('/staff/api/drafts/999/withdraw', { method: 'POST', data: { publicationVersion: 1 } })).status, 404);
+  assert.equal((await staff.request('/staff/api/drafts/0/publication')).status, 400);
+  assert.equal((await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data: [] })).status, 400);
+  assert.equal((await staff.request('/staff/api/drafts/1/publish', { method: 'POST', data: { version: 1, publicationVersion: 0, text: 'x'.repeat(3000) } })).status, 413);
+  assert.equal((await staff.request('/staff/api/drafts/1/publication')).data.publicationVersion, 0);
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+});
+
+test('feed stays absent when no explicit runtime storage is configured', async (t) => {
+  const f = await fixture(t, false);
+  assert.equal((await f.client().request('/api/display-feed')).status, 404);
+});
