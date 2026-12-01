@@ -59,13 +59,14 @@ export function createApp({ demoAuth = null, now = Date.now, draftDatabasePath =
     ['/display-assets/display.css', 'display.css'],
     ['/display-assets/display.js', 'display.js'],
     ['/display-assets/display-feed-model.js', 'display-feed-model.js'],
+    ['/display-assets/announcement-playlist.js', 'announcement-playlist.js'],
   ]) {
     app.get(route, (_request, response) => sendDemoAsset(response, filename));
   }
 
   app.get('/', (_request, response) => {
     response.type('text/plain').send(
-      'PCC E-Sports Digital Signage\nRead-only announcement screen: /display. Rotation is not implemented yet.\n',
+      'PCC E-Sports Digital Signage\nPublished announcement rotation: /display. Other content templates remain in development.\n',
     );
   });
 

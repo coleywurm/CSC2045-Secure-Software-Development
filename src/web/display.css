@@ -9,6 +9,7 @@ h1 { font-size: clamp(1.2rem, 2vw, 2rem); margin: 0; }
 .scope, footer { color: #e2cbd4; }
 .scope { margin: 12px 0 0; }
 #display-status { line-height: 1.5; margin: 0 0 20px; }
+nav { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
 article { background: #8e0926; border-left: 8px solid #fff; padding: clamp(24px, 4vw, 64px); overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
 .eyebrow { margin: 0 0 24px; font-size: 1rem; }
