@@ -1,0 +1,48 @@
+name: pcc-signage-dev
+
+services:
+  app:
+    image: pcc-esports-signage-app:local
+    build:
+      context: .
+      target: app
+    init: true
+    ports:
+      - "127.0.0.1:3080:3000"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 256m
+    cpus: "1.0"
+
+  test:
+    profiles:
+      - test
+    image: pcc-esports-signage-test:local
+    build:
+      context: .
+      target: test
+    init: true
+    network_mode: none
+    environment:
+      NODE_ENV: test
+      NPM_CONFIG_CACHE: /tmp/npm-cache
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: "1.0"

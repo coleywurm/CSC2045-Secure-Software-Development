@@ -66,8 +66,8 @@ The student approved Git author name Nicole and the account's GitHub no-reply em
 
 ## Next milestones
 
-1. Introduce Docker/Compose after the minimal application and tests are understood.
-2. Add GitHub Actions for repeatable checks.
+1. Review the completed Fedora/Ubuntu container foundation evidence in docs/container-workflow.md:42 passing tests on each host, healthy non-root app runtime and cleanup. Database storage isolation must be added with SQLite.
+2. Add GitHub Actions for repeatable checks; public upload remains a separate reviewed action.
 3. Build agreed content, authorized draft/publish workflows and SQLite persistence incrementally.
 4. Add API/browser tests as those workflows exist.
 5. Deploy only after the environment/access plan is agreed and tested.
@@ -89,4 +89,4 @@ Current locked dependencies install with lifecycle scripts suppressed. If future
 
 ## Documentation
 
-See docs/project-plan.md for scope and docs/setup-record.md for observed setup evidence. Assignment reflection and source PDFs remain outside this fresh repository unless explicitly reviewed and added later.
+See docs/project-plan.md for scope, docs/setup-record.md for observed setup evidence, and docs/container-workflow.md for container commands, restrictions, observed Fedora/Ubuntu results and remaining feature-level limitations. Assignment reflection and source PDFs remain outside this fresh repository unless explicitly reviewed and added later.

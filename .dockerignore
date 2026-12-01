@@ -1,0 +1,10 @@
+# Allowlist only the files required by the app/test images.
+# This excludes .env, .git, host node_modules, IDE files, databases and documents.
+**
+!package.json
+!package-lock.json
+!eslint.config.js
+!src/
+!src/**
+!tests/
+!tests/**
