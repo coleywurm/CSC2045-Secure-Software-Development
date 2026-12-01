@@ -70,7 +70,10 @@ async function fixture(t, enabled = true) {
         }, rawBody ?? (body === undefined ? undefined : JSON.stringify(body)));
         for (const value of response.headers.getSetCookie()) this.cookie = value.split(';')[0];
         const text = response.text;
-        return { status: response.status, headers: response.headers, text, data: text ? JSON.parse(text) : null };
+        return {
+          status: response.status, headers: response.headers, text,
+          data: text && response.headers.get('content-type')?.includes('application/json') ? JSON.parse(text) : null,
+        };
       },
       async csrf() {
         const response = await this.request('/auth/csrf');
@@ -92,10 +95,49 @@ test('default app exposes no demo login or staff endpoints', async (t) => {
   const f = await fixture(t, false);
   const c = f.client();
   assert.equal((await c.request('/auth/csrf')).status, 404);
+  assert.equal((await c.request('/auth/sign-in')).status, 404);
+  assert.equal((await c.request('/auth/sign-in.js')).status, 404);
   assert.equal((await c.request('/staff/status')).status, 404);
   const health = await c.request('/health/live');
   assert.equal(health.status, 200);
   assert.equal(health.headers.get('set-cookie'), null);
+});
+
+test('sign-in document has explicit demo labels, no embedded credentials and restrictive browser headers', async (t) => {
+  const c = (await fixture(t)).client();
+  const result = await c.request('/auth/sign-in');
+  assert.equal(result.status, 200);
+  assert.match(result.headers.get('content-type'), /text\/html/);
+  assert.match(result.text, /Restricted course demo/);
+  assert.match(result.text, /not campus sign-in/);
+  assert.equal(result.text.includes(passwordHash), false);
+  assert.doesNotMatch(result.text, /<script(?![^>]*src=)[^>]*>/);
+  assert.equal(result.headers.get('set-cookie'), null);
+  assert.equal(result.headers.get('cache-control'), 'no-store');
+  assert.equal(result.headers.get('x-frame-options'), 'DENY');
+  const csp = result.headers.get('content-security-policy');
+  assert.match(csp, /default-src 'none'/);
+  assert.match(csp, /frame-ancestors 'none'/);
+  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
+});
+
+test('only fixed script/style assets are served, without creating an anonymous session', async (t) => {
+  const c = (await fixture(t)).client();
+  for (const [path, type] of [['/auth/sign-in.js', /javascript/], ['/auth/sign-in.css', /text\/css/]]) {
+    const result = await c.request(path);
+    assert.equal(result.status, 200);
+    assert.match(result.headers.get('content-type'), type);
+    assert.equal(result.headers.get('set-cookie'), null);
+    assert.equal(result.headers.get('cache-control'), 'no-store');
+  }
+  assert.equal((await c.request('/auth/.env.demo')).status, 404);
+});
+
+test('page and assets retain the exact Host boundary', async (t) => {
+  const c = (await fixture(t)).client();
+  for (const path of ['/auth/sign-in', '/auth/sign-in.js', '/auth/sign-in.css']) {
+    assert.equal((await c.request(path, { headers: { host: 'evil.example' } })).status, 403);
+  }
 });
 
 test('pre-login token uses an HttpOnly SameSite=Strict host-only cookie and no-store responses', async (t) => {

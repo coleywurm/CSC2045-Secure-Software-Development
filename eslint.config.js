@@ -23,4 +23,13 @@ export default [
       eqeqeq: ['error', 'always'],
     },
   },
+  {
+    files: ['src/web/**/*.js', 'browser-tests/**/*.js'],
+    languageOptions: {
+      globals: {
+        document: 'readonly', window: 'readonly', fetch: 'readonly',
+        AbortSignal: 'readonly', localStorage: 'readonly', sessionStorage: 'readonly',
+      },
+    },
+  },
 ];

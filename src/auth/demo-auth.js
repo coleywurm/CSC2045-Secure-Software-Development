@@ -3,6 +3,7 @@ import session from 'express-session';
 import createMemoryStore from 'memorystore';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
+import { fileURLToPath, URL } from 'node:url';
 import { validateDemoAuthConfig } from './demo-config.js';
 import { verifyPassword } from './password.js';
 
@@ -11,6 +12,8 @@ export const LOGIN_WINDOW_MS = 5 * 60 * 1000;
 const COOKIE_NAME = 'pcc.demo.sid';
 const COOKIE_OPTIONS = Object.freeze({ path: '/', httpOnly: true, sameSite: 'strict', secure: false });
 const MemoryStore = createMemoryStore(session);
+const WEB_DIRECTORY = fileURLToPath(new URL('../web/', import.meta.url));
+const PAGE_POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
 export function permitsDemoRequest({ peer, host, origin, fetchSite }, config) {
   return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer)
@@ -84,6 +87,23 @@ export function createDemoAuth(configuration, { now = Date.now } = {}) {
     }
     next();
   };
+
+  for (const [route, filename] of [
+    ['/auth/sign-in', 'sign-in.html'],
+    ['/auth/sign-in.js', 'sign-in.js'],
+    ['/auth/sign-in.css', 'sign-in.css'],
+  ]) {
+    router.get(route, (_request, response) => {
+      response.set({
+        'Content-Security-Policy': PAGE_POLICY,
+        'X-Frame-Options': 'DENY',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      });
+      response.sendFile(filename, {
+        root: WEB_DIRECTORY, dotfiles: 'deny', cacheControl: false, lastModified: false,
+      });
+    });
+  }
 
   router.get('/auth/csrf', (request, response) => {
     request.session.csrfToken ??= randomBytes(32).toString('hex');

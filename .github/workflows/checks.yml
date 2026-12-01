@@ -46,3 +46,30 @@ jobs:
       - name: Audit dependencies for high and critical vulnerabilities
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run audit:dependencies
+
+  browser:
+    name: Chromium sign-in workflows
+    # Separate supported browser host; do not weaken AppArmor or browser sandboxing.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Select project Node version
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --no-fund
+
+      - name: Install Chromium and its hosted-runner OS dependencies
+        run: npx --no-install playwright install --with-deps chromium
+
+      - name: Test browser sign-in workflows with synthetic accounts
+        run: npm run test:browser
