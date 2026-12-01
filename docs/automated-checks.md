@@ -2,7 +2,7 @@
 
 ## Status
 
-`.github/workflows/checks.yml` is prepared and locally validated. It has NOT been pushed or executed on GitHub. A successful local run is not a successful GitHub Actions run or proof of branch protection. Phase6 remains open until the reviewed branch → pull request → checks → merge exercise is completed.
+`.github/workflows/checks.yml` is active on main. With explicit student approval, PR#1 was published, its actual hosted checks inspected, then separately approved for merge. Merge commit562631cf1c764926144072a71272965f39d8d218 completed the Phase6 exercise. Branch/PR/post-merge runs passed with42tests/0failures and0known dependency findings. This does not prove branch-protection enforcement or verify subsequent feature changes automatically.
 
 ## What the workflow does
 
@@ -29,6 +29,10 @@ The audit depends on registry availability and reported advisories; a registry e
 - Syntax and ESLint passed;42 unit cases passed,0 failed; npm audit reported0known vulnerabilities at this check.
 - These are Fedora local checks, not GitHub runner execution. Earlier Fedora/Ubuntu container verification is documented separately in container-workflow.md. Whether the instructor requires all tests to execute on the actual Ubuntu server remains a clarification item.
 
-## Remaining GitHub exercise
+## Verified GitHub exercise and ongoing gates
 
-Review repository contents before any public upload. Then, with the student's approval, publish an appropriate branch, open a pull request, inspect the actual Actions logs/results and review the change before merging. The public remote currently has no uploaded baseline, so initial publication/branch arrangement needs explicit review. Do not claim CI, review enforcement or required checks are operational until verified on GitHub; any branch-protection settings are a separate configuration step.
+PR#1: https://github.com/coleywurm/CSC2045-Secure-Software-Development/pull/1
+
+Successful run IDs: push46543895108, pull-request46543895738 and merged-main46546299301. The inspected PR log confirmed Node24.22.3/npm11.19.1 and read-only Contents token permission, in addition to successful install/check/audit steps. The student approved publishing the reviewed branches and separately approved merging; local main was synchronized afterward. No application deployment occurred.
+
+For each new increment, review contents before public upload, publish/open a PR with approval, inspect its own hosted results and obtain review/merge approval. No required-check/branch-protection settings have been configured or verified. Passing checks are not enforced review policy and do not certify missing application functionality. The107-case draft-storage increment currently has local evidence only until its own actual GitHub run is observed.
