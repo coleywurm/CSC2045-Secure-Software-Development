@@ -1,8 +1,10 @@
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { hashPassword } from '../src/auth/password.js';
+import { prepareDemoDraftDirectory } from '../src/storage/demo-database.js';
 
 function readHidden(prompt) {
   return new Promise((resolve, reject) => {
@@ -31,14 +33,18 @@ try {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     throw new Error('Run this helper directly in your local terminal, not chat, a pipe or CI.');
   }
+  if (existsSync('.env.demo')) throw new Error('.env.demo already exists; no credentials were overwritten.');
   const password = await readHidden('Choose a demo-only password (15–128 characters; hidden): ');
   const confirmation = await readHidden('Repeat password (hidden): ');
   if (password !== confirmation) throw new Error('Passwords did not match.');
   const passwordHash = await hashPassword(password);
+  const databasePath = resolve('.local-data/demo/announcements.sqlite');
+  prepareDemoDraftDirectory(databasePath);
   const contents = [
     'HOST=127.0.0.1', 'PORT=3000', 'NODE_ENV=development',
     'DEMO_AUTH_ENABLED=1', 'DEMO_AUTH_ORIGIN=http://127.0.0.1:3000',
     'DEMO_AUTH_USERNAME=demo-publisher',
+    `DEMO_DRAFT_DB=${JSON.stringify(databasePath)}`,
     `DEMO_AUTH_PASSWORD_HASH=${passwordHash}`,
     `DEMO_AUTH_SESSION_SECRET=${randomBytes(32).toString('hex')}`,
     '',

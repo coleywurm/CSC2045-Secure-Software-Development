@@ -15,6 +15,7 @@ secrets/
 *.conf
 
 # Local databases and SQLite sidecar files
+.local-data/
 *.sqlite
 *.sqlite3
 *.db

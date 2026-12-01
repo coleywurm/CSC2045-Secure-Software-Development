@@ -30,7 +30,7 @@ function fixture(t, now = () => 1000) {
 test('creates and retrieves a draft with server-assigned ID and timestamps', (t) => {
   const { store } = fixture(t).open();
   const saved = store.create(input);
-  assert.deepEqual(saved, { ...input, id: 1, createdAt: 1000, updatedAt: 1000 });
+  assert.deepEqual(saved, { ...input, id: 1, createdAt: 1000, updatedAt: 1000, version: 1 });
   assert.deepEqual(store.get(saved.id), saved);
 });
 

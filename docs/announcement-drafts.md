@@ -2,11 +2,11 @@
 
 ## What exists
 
-Internal JavaScript code can validate, create and retrieve a draft in an explicitly selected SQLite file. Drafts survive closing/reopening the database and can be read by a separate Node process. This is not an editing UI, HTTP endpoint, authorization system or publishing workflow. The existing web app remains the foundation page and liveness endpoint.
+The original increment validates, creates and retrieves a draft in an explicitly selected SQLite file. A later local protected create/edit API and browser page adds versioned updates; see protected-draft-editor.md for current scope and pending verification. Drafts survive closing/reopening the database and can be read by a separate Node process. That original slice did not expose UI/HTTP/auth/publishing. Later separately tested auth/sign-in increments and the current local protected editor extend those boundaries; public display/publishing remain absent.
 
-`src/domain/announcement-draft.js` validates input; `src/storage/announcement-drafts.js` owns parameterized SQLite operations. The repository requires an explicit filename and has no default path into demo/production data. Caller-supplied IDs, timestamps, publishing flags and unknown fields are rejected. IDs and creation/update timestamps are assigned internally; this first version only creates/reads, so both timestamps initially match. There is no update, archive or publishing operation yet.
+`src/domain/announcement-draft.js` validates input; `src/storage/announcement-drafts.js` owns parameterized SQLite operations. The repository requires an explicit filename and has no default path into demo/production data. Caller-supplied IDs, timestamps, publishing flags and unknown fields are rejected. IDs and creation/update timestamps are assigned internally; this first version only creates/reads, so both timestamps initially match. Updates were not part of the original slice; the newer editor adds them with required version checks. Archive and publishing remain unimplemented.
 
-The dedicated `announcement_drafts` table is not a public display feed. A future publishing feature must use an explicitly published snapshot so subsequent draft edits cannot leak into rotation. A draft passing scheduling rules is NOT permission to display it. Administrative authorization must be added before exposing any of these operations over HTTP.
+The dedicated `announcement_drafts` table is not a public display feed. A future publishing feature must use an explicitly published snapshot so subsequent draft edits cannot leak into rotation. A draft passing scheduling rules is NOT permission to display it. Exposed administrative operations must remain behind authorization and CSRF guards; the later protected editor reuses the approved demo guards.
 
 ## Initial validation decisions
 
@@ -14,7 +14,7 @@ Title and body are required plain strings, trimmed on storage. Initial implement
 
 Schedule bounds may be omitted/null or integer milliseconds since the Unix epoch within JavaScript's supported Date range. An end must be later than a supplied start; zero and negative instants are valid. Stored bounds integrate with the existing inclusive-start/exclusive-end eligibility rule. The clock is injectable for deterministic tests; invalid clock values cannot be inserted.
 
-SQLite STRICT columns and constraints add a second layer for supported types, text lengths and schedule order. The repository still validates before inserting. There is no general schema-migration/version framework yet; adding/editing an existing schema requires a reviewed migration before real data is introduced.
+SQLite STRICT columns and constraints add a second layer for supported types, text lengths and schedule order. The repository still validates before inserting. There is no general schema-migration framework. The newer editor adds one tested additive version-column migration; back up/review any existing demo data before upgrading, and do not introduce real data without relevant approvals.
 
 ## SQLite interface and storage limitations
 
@@ -22,7 +22,7 @@ This uses Node24.22.3's built-in `node:sqlite` `DatabaseSync`, avoiding an addit
 
 Operations are synchronous and can block the event loop; acceptable for this small internal increment, not a claim of production scalability. Database filesystem permissions and protected parent directories must be reviewed before real runtime storage is created. No real student data or demonstration database has been created by this increment.
 
-Each integration test creates its own temporary directory/database and closes/removes it afterward. Tests never read a database path from environment variables or use shared demo storage. Container tests create these files in their private disposable `/tmp`. The student reports the new Compose test build/run completed with107passes/0failures on both Fedora and Ubuntu. These are observed student-run results, not independently captured full container logs. The earlier42-case container verification does not cover this increment automatically. Separate persistent demo storage, restart wiring in the web app, backup/restore and container volume configuration remain later work.
+Each integration test creates its own temporary directory/database and closes/removes it afterward. Tests never read a database path from environment variables or use shared demo storage. Container tests create these files in their private disposable `/tmp`. The student reports the new Compose test build/run completed with107passes/0failures on both Fedora and Ubuntu. These are observed student-run results, not independently captured full container logs. The earlier42-case container verification does not cover this increment automatically. The later local editor wires an explicit private native runtime path and tests fresh-app persistence. Actual user demo setup, backup/restore and container volume configuration remain later work.
 
 ## Verification observed locally
 
@@ -44,4 +44,4 @@ node --test tests/announcement-draft-store.test.js
 
 The student subsequently reports `sudo docker compose --profile test run --build --rm --no-deps test` completed on both Fedora and Ubuntu with107passes/0failures per host. All required build/source/test files were transferred to a fresh Ubuntu verification folder over strictly checked SSH, and SHA256 checksums matched for every transferred file. No host dependencies, Git history, private operational documents or credentials were copied. Disposable test databases are removed by test cleanup; the Compose `--rm` command removes the test container, while source files and image/cache remain. This did not start an app service or create persistent demo storage.
 
-The student separately approved publication and merge of PR#2. Actual branch/PR/post-merge main checks passed107cases/0failures with no known dependency findings; merge commit3a30ae0b621eeb24015bf66e73610b9f34dc7ef3, post-merge run46564319399. A user-facing draft-storage demonstration, app-wired persistence and editing/publishing remain unimplemented. New auth work has its own verification gates; the107-case result does not cover subsequent changes. No deployment occurred.
+The student separately approved publication and merge of PR#2. Actual branch/PR/post-merge main checks passed107cases/0failures with no known dependency findings; merge commit3a30ae0b621eeb24015bf66e73610b9f34dc7ef3, post-merge run46564319399. Actual user demonstration and publishing remain unimplemented; later local protected editing/app wiring is documented separately and still needs its own host/CI verification. New auth work has its own verification gates; the107-case result does not cover subsequent changes. No deployment occurred.
