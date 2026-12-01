@@ -15,20 +15,24 @@ function validTime(value) {
   return value === null || (Number.isSafeInteger(value) && Math.abs(value) <= MAX_TIMESTAMP);
 }
 export function parseDisplayFeed(value) {
-  if (!exactFields(value, ['items', 'limit']) || value.limit !== 100
+  if (!exactFields(value, ['items', 'limit', 'serverNow']) || value.limit !== 100
+      || value.serverNow === null || !validTime(value.serverNow)
       || !Array.isArray(value.items) || value.items.length > value.limit) {
     throw new TypeError('Invalid public display feed.');
   }
   const seen = new Set();
   return value.items.map((item) => {
-    // Limits mirror the announcement contract; tests check those boundary values.
-    if (!exactFields(item, ITEM_FIELDS) || typeof item.id !== 'string' || !UUID.test(item.id)
+    const countdown = item?.contentType === 'countdown';
+    const fields = countdown ? [...ITEM_FIELDS, 'contentType', 'targetAt'] : ITEM_FIELDS;
+    if (!exactFields(item, fields) || typeof item.id !== 'string' || !UUID.test(item.id)
         || seen.has(item.id) || !validText(item.title, 120) || !validText(item.body, 2000)
         || !validTime(item.startsAt) || !validTime(item.endsAt)
+        || (countdown && (item.targetAt === null || !validTime(item.targetAt)))
         || (item.startsAt !== null && item.endsAt !== null && item.endsAt <= item.startsAt)) {
       throw new TypeError('Invalid public display item.');
     }
     seen.add(item.id);
-    return { id: item.id, title: item.title, body: item.body, startsAt: item.startsAt, endsAt: item.endsAt };
+    const result = { id: item.id, title: item.title, body: item.body, startsAt: item.startsAt, endsAt: item.endsAt };
+    return countdown ? { ...result, contentType: 'countdown', targetAt: item.targetAt } : result;
   });
 }

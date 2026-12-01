@@ -1,8 +1,10 @@
 # Published announcement rotation and navigation
 
-## Scope and local checkpoint
+## Original rotation scope and subsequent checkpoint
 
-The `/display` announcement screen now rotates through all eligible public snapshots returned by the existing bounded feed, with Previous/Next and Pause/Resume buttons. This increment is locally implemented/tested; new Docker/GitHub checks remain pending. The previous single-item player was merged via separately approved PR#7 at0a9e145 with actual307Node/67Chromium post-main checks. This new increment has315Node/74Chromium cases; previous results do not verify it automatically.
+Rotation subsequently passed both Docker hosts by student report and actual push46718668308/PR46718682092/post-main46721217399 checks,315Node/74Chromium, then merged via separately approved PR#8 at352a93a. New local countdown behavior is documented separately in structured-countdown.md (359Node/87Chromium, host/CI pending).
+
+The `/display` announcement screen now rotates through all eligible public snapshots returned by the existing bounded feed, with Previous/Next and Pause/Resume buttons. This original rotation increment is merged/verified as recorded above, not deployed. The previous single-item player was merged via separately approved PR#7 at0a9e145 with actual307Node/67Chromium post-main checks. This new increment has315Node/74Chromium cases; previous results do not verify it automatically.
 
 No new backend mutation, storage schema, dependency, environment variable, credential/account or actual demo data setup. Existing authentication, CSRF, loopback/private file restrictions, no-store/CSP and literal text rendering remain. Rotation is memory-only and uses public snapshots, never staff views/drafts. No deployment or real course content publication occurred.
 
@@ -29,4 +31,4 @@ Pure playlist tests cover safe empty/single navigation, wrap/manual pause/resume
 
 Three initial boundary assertions failed because the installed test clock still advanced between assertions; explicitly freezing it before navigation fixed the harness without relaxing the15-second boundary or changing production timing. Scratch-only unconditional poll dwell resets and retaining the old navigation cache each triggered an actual failing browser assertion. Root source remained passing. Synthetic desktop/narrow automatic/paused previews were inspected; temporary app/databases were removed. No real working-tree credential/database created.
 
-The student subsequently reports315passes/0failures in Docker Node/HTTP tests on BOTH Fedora and Ubuntu. Every transferred tracked build/source/test/helper/page file matched SHA256; no credentials, actual data, private operational documents, Git history or host dependencies were copied. These container outcomes are student reports, not independently captured full logs. Actual hosted315Node/74Chromium jobs remain pending. Docker runs Node/HTTP only. Separate explicit code push/PR approval and later merge approval are still required; Phase7 overall remains in progress and Phase8 pending.
+The student subsequently reports315passes/0failures in Docker Node/HTTP tests on BOTH Fedora and Ubuntu. Every transferred tracked build/source/test/helper/page file matched SHA256; no credentials, actual data, private operational documents, Git history or host dependencies were copied. These container outcomes are student reports, not independently captured full logs. Actual hosted315Node/74Chromium jobs subsequently passed as recorded above; new359Node/87Chromium countdown jobs remain pending. Docker runs Node/HTTP only. Separate explicit code push/PR approval and later merge approval are still required; Phase7 overall remains in progress and Phase8 pending.

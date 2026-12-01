@@ -1,6 +1,6 @@
 export const DRAFT_LIMITS = Object.freeze({ title: 120, body: 2000 });
 const MAX_TIMESTAMP = 8_640_000_000_000_000;
-const INPUT_FIELDS = new Set(['title', 'body', 'startsAt', 'endsAt']);
+const INPUT_FIELDS = new Set(['title', 'body', 'startsAt', 'endsAt', 'contentType', 'targetAt']);
 
 export function isStoredTimestamp(value) {
   return Number.isSafeInteger(value) && Math.abs(value) <= MAX_TIMESTAMP;
@@ -39,6 +39,17 @@ export function validateAnnouncementDraft(input) {
   if (draft.startsAt !== null && draft.endsAt !== null
       && draft.endsAt <= draft.startsAt) {
     throw new RangeError('End must be later than start.');
+  }
+  const contentType = input.contentType === undefined ? 'announcement' : input.contentType;
+  if (!['announcement', 'countdown'].includes(contentType)) {
+    throw new TypeError('Content type must be announcement or countdown.');
+  }
+  if (contentType === 'countdown') {
+    if (!isStoredTimestamp(input.targetAt)) throw new TypeError('Countdown requires an integer UTC target.');
+    draft.contentType = contentType;
+    draft.targetAt = input.targetAt;
+  } else if (input.targetAt !== undefined && input.targetAt !== null) {
+    throw new TypeError('Announcements cannot have a countdown target.');
   }
   return draft;
 }

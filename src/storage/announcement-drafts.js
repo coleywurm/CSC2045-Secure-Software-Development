@@ -25,7 +25,13 @@ function requireDraftId(id) {
 }
 
 const SELECT_FIELDS = `id, title, body, starts_at AS startsAt, ends_at AS endsAt,
-  created_at AS createdAt, updated_at AS updatedAt, version`;
+  created_at AS createdAt, updated_at AS updatedAt, version,
+  content_type AS contentType, target_at AS targetAt`;
+
+function contentView(row) {
+  const { contentType, targetAt, ...base } = row;
+  return contentType === 'announcement' ? base : { ...base, contentType, targetAt };
+}
 
 /** Persistence only: callers must authorize access before exposing it. */
 export class AnnouncementDraftStore {
@@ -43,6 +49,7 @@ export class AnnouncementDraftStore {
       enableDoubleQuotedStringLiterals: false,
     });
     try {
+      this.#transaction(() => {
       // Drafts and published snapshots remain separate tables.
       this.#database.exec(`
         CREATE TABLE IF NOT EXISTS announcement_drafts (
@@ -79,6 +86,21 @@ export class AnnouncementDraftStore {
           CHECK((is_active = 1 AND withdrawn_at IS NULL) OR (is_active = 0 AND withdrawn_at IS NOT NULL))
         ) STRICT;
       `);
+      // Upgrade both tables atomically; defaults never publish private drafts.
+      for (const table of ['announcement_drafts', 'announcement_publications']) {
+        const columns = this.#database.prepare(`PRAGMA table_info(${table})`).all();
+        if (!columns.some((column) => column.name === 'content_type')) {
+          this.#database.exec(`ALTER TABLE ${table} ADD COLUMN content_type TEXT NOT NULL
+            DEFAULT 'announcement' CHECK(content_type IN ('announcement', 'countdown'))`);
+        }
+        if (!columns.some((column) => column.name === 'target_at')) {
+          this.#database.exec(`ALTER TABLE ${table} ADD COLUMN target_at INTEGER
+            CHECK((content_type = 'announcement' AND target_at IS NULL) OR
+              (content_type = 'countdown' AND target_at IS NOT NULL
+                AND target_at BETWEEN -8640000000000000 AND 8640000000000000))`);
+        }
+      }
+      });
     } catch (error) {
       this.#database.close();
       throw error;
@@ -91,15 +113,16 @@ export class AnnouncementDraftStore {
     if (!isStoredTimestamp(timestamp)) throw new TypeError('Clock returned an invalid timestamp.');
     const result = this.#database.prepare(`
       INSERT INTO announcement_drafts
-        (title, body, starts_at, ends_at, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(draft.title, draft.body, draft.startsAt, draft.endsAt, timestamp, timestamp);
+        (title, body, starts_at, ends_at, created_at, updated_at, content_type, target_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(draft.title, draft.body, draft.startsAt, draft.endsAt, timestamp, timestamp,
+      draft.contentType ?? 'announcement', draft.targetAt ?? null);
     return this.get(Number(result.lastInsertRowid));
   }
 
   list() {
     return this.#database.prepare(`SELECT ${SELECT_FIELDS} FROM announcement_drafts
-      ORDER BY updated_at DESC, id DESC LIMIT 100`).all().map((row) => ({ ...row }));
+      ORDER BY updated_at DESC, id DESC LIMIT 100`).all().map(contentView);
   }
 
   update(id, input, expectedVersion) {
@@ -108,14 +131,18 @@ export class AnnouncementDraftStore {
         || expectedVersion === Number.MAX_SAFE_INTEGER) {
       throw new TypeError('A valid draft version is required.');
     }
+    if (input?.contentType === undefined && this.get(id)?.contentType === 'countdown') {
+      throw new TypeError('Reload the editor: structured edits require an explicit content type.');
+    }
     const draft = validateAnnouncementDraft(input);
     const timestamp = this.#now();
     if (!isStoredTimestamp(timestamp)) throw new TypeError('Clock returned an invalid timestamp.');
     const result = this.#database.prepare(`
       UPDATE announcement_drafts SET title = ?, body = ?, starts_at = ?, ends_at = ?,
-        updated_at = MAX(updated_at, ?), version = version + 1
+        updated_at = MAX(updated_at, ?), version = version + 1, content_type = ?, target_at = ?
       WHERE id = ? AND version = ?
-    `).run(draft.title, draft.body, draft.startsAt, draft.endsAt, timestamp, id, expectedVersion);
+    `).run(draft.title, draft.body, draft.startsAt, draft.endsAt, timestamp,
+      draft.contentType ?? 'announcement', draft.targetAt ?? null, id, expectedVersion);
     if (result.changes === 0) {
       if (this.get(id)) throw new DraftConflictError();
       return null;
@@ -127,7 +154,7 @@ export class AnnouncementDraftStore {
     requireDraftId(id);
     const row = this.#database.prepare(`SELECT ${SELECT_FIELDS}
       FROM announcement_drafts WHERE id = ?`).get(id);
-    return row ? { ...row } : null;
+    return row ? contentView(row) : null;
   }
 
   publicationStatus(id) {
@@ -164,7 +191,7 @@ export class AnnouncementDraftStore {
     return Math.max(timestamp, state.publishedAt ?? timestamp, state.withdrawnAt ?? timestamp);
   }
 
-  publish(id, expectedDraftVersion, expectedPublicationVersion) {
+  publish(id, expectedDraftVersion, expectedPublicationVersion, reviewVersion = 1) {
     requireDraftId(id);
     if (!Number.isSafeInteger(expectedDraftVersion) || expectedDraftVersion <= 0) {
       throw new TypeError('A valid draft version is required.');
@@ -177,22 +204,28 @@ export class AnnouncementDraftStore {
       if (draft.version !== expectedDraftVersion || state.publicationVersion !== expectedPublicationVersion) {
         throw new PublicationConflictError();
       }
+      if (draft.contentType === 'countdown' && reviewVersion !== 2) {
+        throw new TypeError('Reload the editor: countdown-aware publication review is required.');
+      }
       // Revalidate the stored saved version; never accept caller-supplied content here.
       const snapshot = validateAnnouncementDraft({
         title: draft.title, body: draft.body, startsAt: draft.startsAt, endsAt: draft.endsAt,
+        contentType: draft.contentType, targetAt: draft.targetAt,
       });
       const timestamp = this.#publicationTime(state);
       this.#database.prepare(`
         INSERT INTO announcement_publications
           (draft_id, public_id, source_version, publication_version, is_active,
-            title, body, starts_at, ends_at, published_at, withdrawn_at)
-        VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, NULL)
+            title, body, starts_at, ends_at, published_at, withdrawn_at, content_type, target_at)
+        VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, NULL, ?, ?)
         ON CONFLICT(draft_id) DO UPDATE SET source_version = excluded.source_version,
           publication_version = excluded.publication_version, is_active = 1,
           title = excluded.title, body = excluded.body, starts_at = excluded.starts_at,
-          ends_at = excluded.ends_at, published_at = excluded.published_at, withdrawn_at = NULL
+          ends_at = excluded.ends_at, published_at = excluded.published_at, withdrawn_at = NULL,
+          content_type = excluded.content_type, target_at = excluded.target_at
       `).run(id, state.publicId ?? randomUUID(), draft.version, state.publicationVersion + 1,
-        snapshot.title, snapshot.body, snapshot.startsAt, snapshot.endsAt, timestamp);
+        snapshot.title, snapshot.body, snapshot.startsAt, snapshot.endsAt, timestamp,
+        snapshot.contentType ?? 'announcement', snapshot.targetAt ?? null);
       return this.publicationStatus(id);
     });
   }
@@ -215,17 +248,19 @@ export class AnnouncementDraftStore {
     });
   }
 
-  displayFeed() {
+  displayFeed() { return this.displayEnvelope().items; }
+
+  displayEnvelope() {
     const now = this.#now();
     if (!isStoredTimestamp(now)) throw new Error('Invalid feed clock.');
     // Filter before LIMIT so future/expired rows cannot crowd out eligible ones.
     const rows = this.#database.prepare(`SELECT public_id AS id, title, body,
-      starts_at AS startsAt, ends_at AS endsAt FROM announcement_publications
+      starts_at AS startsAt, ends_at AS endsAt, content_type AS contentType,
+      target_at AS targetAt FROM announcement_publications
       WHERE is_active = 1 AND (starts_at IS NULL OR starts_at <= ?)
         AND (ends_at IS NULL OR ends_at > ?) ORDER BY draft_id ASC LIMIT 100`).all(now, now);
-    return rows.filter((row) => isWithinDisplayWindow(row, now)).map((row) => ({
-      id: row.id, title: row.title, body: row.body, startsAt: row.startsAt, endsAt: row.endsAt,
-    }));
+    return { serverNow: now, limit: 100,
+      items: rows.filter((row) => isWithinDisplayWindow(row, now)).map(contentView) };
   }
 
   close() {

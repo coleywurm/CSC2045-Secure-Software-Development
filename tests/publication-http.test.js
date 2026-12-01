@@ -74,7 +74,7 @@ test('anonymous feed is empty for private drafts and does not create a session o
   await staff.create({ ...input, body: 'Private unsaved-publication text.' });
   const response = await f.client().request('/api/display-feed', { includeOrigin: false });
   assert.equal(response.status, 200);
-  assert.deepEqual(response.data, { items: [], limit: 100 });
+  assert.deepEqual(response.data, { items: [], limit: 100, serverNow: 100 });
   assert.equal(response.headers['set-cookie'], undefined);
   assert.equal(response.headers['cache-control'], 'no-store');
   assert.match(response.headers['content-type'], /application\/json/);
@@ -281,4 +281,64 @@ test('missing IDs and oversized or nonobject action bodies do not change snapsho
 test('feed stays absent when no explicit runtime storage is configured', async (t) => {
   const f = await fixture(t, false);
   assert.equal((await f.client().request('/api/display-feed')).status, 404);
+});
+
+const countdownInput = { ...input, contentType: 'countdown', targetAt: 2000 };
+const countdownHeaders = { 'x-publication-review-version': '2' };
+test('countdown writes require publisher and CSRF; feed publishes only saved countdown fields', async (t) => {
+  const f = await fixture(t); const staff = f.client();
+  assert.equal((await f.client().request('/staff/api/drafts', { method: 'POST', data: countdownInput })).status, 401);
+  await staff.login();
+  assert.equal((await staff.request('/staff/api/drafts', { method: 'POST', data: countdownInput, csrf: false })).status, 403);
+  const draft = await staff.create(countdownInput);
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+  assert.equal((await staff.request(`/staff/api/drafts/${draft.id}/publish`, { method: 'POST', headers: countdownHeaders, data: { version: 1, publicationVersion: 0 } })).status, 200);
+  const result = await f.client().request('/api/display-feed');
+  assert.equal(result.data.serverNow, 100); assert.equal(result.headers['set-cookie'], undefined);
+  assert.equal(result.data.items[0].targetAt, 2000);
+  assert.deepEqual(Object.keys(result.data.items[0]).sort(), ['body', 'contentType', 'endsAt', 'id', 'startsAt', 'targetAt', 'title']);
+});
+test('API target edits and stale/forged publish requests cannot alter the reviewed public target', async (t) => {
+  const f = await fixture(t); const staff = f.client(); await staff.login(); const draft = await staff.create(countdownInput);
+  const publish = (data) => staff.request(`/staff/api/drafts/${draft.id}/publish`, { method: 'POST', headers: countdownHeaders, data });
+  await publish({ version: 1, publicationVersion: 0 });
+  assert.equal((await staff.request(`/staff/api/drafts/${draft.id}`, { method: 'PUT', data: { ...countdownInput, targetAt: 4000, version: 1 } })).status, 200);
+  assert.equal((await publish({ version: 1, publicationVersion: 1 })).status, 409);
+  assert.equal((await publish({ version: 2, publicationVersion: 1, targetAt: 99 })).status, 400);
+  assert.equal((await f.client().request('/api/display-feed')).data.items[0].targetAt, 2000);
+  assert.equal((await publish({ version: 2, publicationVersion: 1 })).status, 200);
+  assert.equal((await f.client().request('/api/display-feed')).data.items[0].targetAt, 4000);
+});
+test('countdown review protocol is required in addition to auth/CSRF; legacy edits cannot silently change type', async (t) => {
+  const f = await fixture(t); const staff = f.client(); await staff.login(); const draft = await staff.create(countdownInput);
+  const path = `/staff/api/drafts/${draft.id}/publish`; const action = { version: 1, publicationVersion: 0 };
+  assert.equal((await f.client().request(path, { method: 'POST', headers: countdownHeaders, data: action })).status, 401);
+  assert.equal((await staff.request(path, { method: 'POST', headers: countdownHeaders, data: action, csrf: false })).status, 403);
+  assert.equal((await staff.request(path, { method: 'POST', data: action })).status, 400);
+  assert.equal((await staff.request(path, { method: 'POST', headers: { 'x-publication-review-version': '1' }, data: action })).status, 400);
+  assert.equal((await staff.request(`/staff/api/drafts/${draft.id}`, { method: 'PUT', data: { ...input, version: 1 } })).status, 400);
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+  assert.equal((await staff.request(`/staff/api/drafts/${draft.id}`)).data.version, 1);
+});
+test('invalid countdown/type API payloads leave drafts and public feed empty', async (t) => {
+  const f = await fixture(t); const staff = f.client(); await staff.login();
+  for (const extra of [{ contentType: 'unknown' }, { contentType: null },
+    { contentType: 'countdown' }, { contentType: 'countdown', targetAt: null },
+    { contentType: 'countdown', targetAt: '0' }, { contentType: 'countdown', targetAt: 0.1 },
+    { contentType: 'announcement', targetAt: 1 }]) {
+    assert.equal((await staff.request('/staff/api/drafts', { method: 'POST', data: { ...input, ...extra } })).status, 400);
+  }
+  assert.equal((await staff.request('/staff/api/drafts')).data.drafts.length, 0);
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+});
+test('published countdown survives fresh app while sessions do not; withdrawal preserves its saved target', async (t) => {
+  const f = await fixture(t); const staff = f.client(); await staff.login(); const draft = await staff.create(countdownInput);
+  await staff.request(`/staff/api/drafts/${draft.id}/publish`, { method: 'POST', headers: countdownHeaders, data: { version: 1, publicationVersion: 0 } });
+  f.restart();
+  assert.equal((await staff.request(`/staff/api/drafts/${draft.id}`)).status, 401);
+  assert.equal((await f.client().request('/api/display-feed')).data.items[0].targetAt, 2000);
+  await staff.login();
+  assert.equal((await staff.request(`/staff/api/drafts/${draft.id}/withdraw`, { method: 'POST', data: { publicationVersion: 1 } })).status, 200);
+  assert.equal((await f.client().request('/api/display-feed')).data.items.length, 0);
+  assert.equal((await staff.request(`/staff/api/drafts/${draft.id}`)).data.targetAt, 2000);
 });

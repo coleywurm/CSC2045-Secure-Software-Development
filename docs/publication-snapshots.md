@@ -6,6 +6,10 @@ A configured demo publisher can deliberately publish a saved announcement versio
 
 This snapshot increment was merged with separate explicit approval as PR#6 at15b6d81. Both Docker hosts passed by student report; actual GitHub push46588906912, PR46588914848 and post-merge main46589659482 passed275Node/44browser cases plus syntax/lint/audit0. Actual user account/content setup and deployment remain pending. No real credentials, student data or working-tree demo database were created. Temporary synthetic apps/databases were closed/removed. Existing demo auth/private native storage restrictions remain unchanged; nothing is exposed on campus/public networking by this local work.
 
+## Later structured-countdown extension
+
+The newer local countdown increment adds validated contentType/targetAt on countdown items, serverNow on the feed envelope, transactional schema upgrades and countdown-aware review protocol2. See structured-countdown.md for the exact contract, compatibility/reload behavior and359Node/87browser verification. The original announcement projection/actions below remain the baseline, not the complete new countdown contract.
+
 ## Deliberate UI actions
 
 Save the draft first. **Review publication** shows only its saved title, plain text and UTC schedule. Reviewing alone publishes nothing. Confirmation is unchecked by default; the user must check it and choose **Publish reviewed version**. Typing after review cancels that review, and unsaved differences must be saved/reloaded before another review. This UI confirmation is a safety mechanism, not a replacement for server authorization.

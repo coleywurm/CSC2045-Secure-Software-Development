@@ -126,7 +126,7 @@ test('initial selection follows deterministic feed order and exposes rotation co
   published(demo);
   published(demo, { ...input, title: 'Second synthetic item' });
   await page.goto('/display');
-  await expect(page.getByRole('status')).toHaveText('Announcement 1 of 2. Automatic rotation enabled.');
+  await expect(page.getByRole('status')).toHaveText('Item 1 of 2. Automatic rotation enabled.');
   await expect(page.locator('#announcement-title')).toHaveText(input.title);
   await expect(page.getByRole('button', { name: 'Pause rotation', exact: true })).toBeEnabled();
 });
@@ -215,7 +215,7 @@ for (const failure of ['503', '404', 'malformed JSON', 'private fields', 'wrong 
         : failure === 'bad later item' ? [safe, { ...safe, id: '00000000-63ba-4a97-a6cd-a4119d4ff165', body: '' }] : [safe];
       return route.fulfill({ status: ['503', '404'].includes(failure) ? Number(failure) : 200,
         contentType: failure === 'wrong MIME' ? 'text/html' : 'application/json',
-        body: failure === 'malformed JSON' ? '{bad' : JSON.stringify({ items: Array.isArray(payload) ? payload : [payload], limit: 100 }) });
+        body: failure === 'malformed JSON' ? '{bad' : JSON.stringify({ items: Array.isArray(payload) ? payload : [payload], limit: 100, serverNow: 1000 }) });
     });
     await refresh(page); await unavailable(page);
     expect(demo.requests.some((r) => r.path.startsWith('/staff'))).toBe(false);
@@ -345,7 +345,7 @@ test('withdrawn selection is removed even while paused and remaining selection s
   await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
   await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
   demo.store.withdraw(first.draft.id, 1); await refresh(page);
-  await expect(page.getByRole('status')).toHaveText('Announcement 1 of 2. Rotation paused.');
+  await expect(page.getByRole('status')).toHaveText('Item 1 of 2. Rotation paused.');
   await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
   demo.store.withdraw(second.draft.id, 1); await refresh(page);
   await expect(page.locator('#announcement-title')).toHaveText('Third synthetic item');

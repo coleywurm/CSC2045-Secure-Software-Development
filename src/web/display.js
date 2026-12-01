@@ -1,5 +1,6 @@
 import { parseDisplayFeed } from './display-feed-model.js';
 import { AnnouncementPlaylist } from './announcement-playlist.js';
+import { estimateServerTime, formatCountdown } from './countdown.js';
 
 const panel = document.querySelector('#announcement');
 const title = document.querySelector('#announcement-title');
@@ -12,6 +13,10 @@ const toggle = document.querySelector('#rotation');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const playlist = new AnnouncementPlaylist({ playing: !reducedMotion.matches && !document.hidden });
 let rotationTimer;
+let countdownTimer;
+let clockAnchor = null;
+const countdown = document.querySelector('#countdown');
+const countdownTarget = document.querySelector('#countdown-target');
 const unavailable = 'Display unavailable. Published content is hidden until a successful refresh.';
 let busy = false;
 let stopped = false;
@@ -31,14 +36,33 @@ function controls() {
   toggle.disabled = playlist.length === 0;
   setText(toggle, playlist.playing ? 'Pause rotation' : 'Resume rotation');
 }
+function updateCountdown() {
+  window.clearTimeout(countdownTimer);
+  countdownTimer = undefined;
+  const item = playlist.current;
+  if (!clockAnchor || item?.contentType !== 'countdown') {
+    countdown.hidden = countdownTarget.hidden = true;
+    setText(countdown, ''); setText(countdownTarget, '');
+    return;
+  }
+  try {
+    const value = formatCountdown(item.targetAt,
+      estimateServerTime(clockAnchor.serverNow, clockAnchor.monotonic, window.performance.now()));
+    setText(countdown, value);
+    setText(countdownTarget, `Target (UTC): ${new Date(item.targetAt).toISOString()}`);
+    countdown.hidden = countdownTarget.hidden = false;
+    if (value !== 'Countdown complete') countdownTimer = window.setTimeout(updateCountdown, 1000);
+  } catch { clearDisplay(unavailable); }
+}
 function render() {
   const item = playlist.current;
   if (!item) return;
   setText(title, item.title);
   setText(body, item.body);
   panel.hidden = false;
-  setText(status, `Announcement ${playlist.index + 1} of ${playlist.length}. ${playlist.playing ? 'Automatic rotation enabled.' : 'Rotation paused.'}`);
+  setText(status, `Item ${playlist.index + 1} of ${playlist.length}. ${playlist.playing ? 'Automatic rotation enabled.' : 'Rotation paused.'}`);
   controls();
+  updateCountdown();
 }
 function armRotation() {
   cancelRotation();
@@ -54,6 +78,8 @@ function armRotation() {
 function pause() { playlist.pause(); cancelRotation(); render(); controls(); }
 function clearDisplay(message) {
   playlist.clear();
+  clockAnchor = null;
+  updateCountdown();
   cancelRotation();
   controls();
   panel.hidden = true;
@@ -77,8 +103,10 @@ async function refresh() {
     if (!response.ok || !/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') ?? '')) {
       throw new Error('Display feed unavailable.');
     }
-    const items = parseDisplayFeed(await response.json());
+    const payload = await response.json();
+    const items = parseDisplayFeed(payload);
     if (controller.signal.aborted || stopped) throw new Error('Request cancelled.');
+    clockAnchor = { serverNow: payload.serverNow, monotonic: window.performance.now() };
     if (items.length === 0) {
       clearDisplay('No published announcements are currently eligible.');
     } else {
