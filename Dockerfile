@@ -10,6 +10,7 @@ RUN npm ci --ignore-scripts --no-fund
 COPY --chown=node:node eslint.config.js ./
 COPY --chown=node:node src/ ./src/
 COPY --chown=node:node tests/ ./tests/
+COPY --chown=node:node scripts/create-demo-credentials.js ./scripts/create-demo-credentials.js
 ENV NODE_ENV=test
 ENV NPM_CONFIG_CACHE=/tmp/npm-cache
 CMD ["npm", "run", "check"]
