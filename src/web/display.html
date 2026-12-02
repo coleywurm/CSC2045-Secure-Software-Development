@@ -9,30 +9,32 @@
 </head>
 <body>
   <header>
-    <p class="brand">PCC / Panthers E-Sports</p>
-    <h1>Published announcements</h1>
-    <p class="scope">Restricted course demo · Fictional content · News/photo services not connected</p>
+    <img class="brand-logo" src="/display-assets/panthers-logo.png" width="1440" height="1080" alt="Panthers Esports PCC">
+    <div><p class="brand">PCC / Panthers E-Sports</p><h1>Published announcements</h1>
+    <p class="scope">Restricted course demo · Fictional content · News/photo services not connected</p></div>
   </header>
   <main>
-    <p id="display-status" role="status" aria-live="polite">Published content has not loaded. JavaScript and a working feed are required.</p>
-    <nav aria-label="Announcement navigation">
-      <button id="previous" type="button" disabled>Previous announcement</button>
-      <button id="rotation" type="button" disabled>Pause rotation</button>
-      <button id="next" type="button" disabled>Next announcement</button>
-    </nav>
+    <div class="display-toolbar">
+      <p id="display-status" role="status" aria-live="polite">Published content has not loaded. JavaScript and a working feed are required.</p>
+      <nav aria-label="Announcement navigation">
+        <button id="previous" type="button" disabled>Previous announcement</button>
+        <button id="rotation" type="button" disabled>Pause rotation</button>
+        <button id="next" type="button" disabled>Next announcement</button>
+        <button id="previous-page" type="button" hidden disabled>Previous content page</button>
+        <button id="next-page" type="button" hidden disabled>Next content page</button>
+        <button id="refresh" type="button" disabled>Refresh published content</button>
+      </nav>
+    </div>
     <article id="announcement" aria-labelledby="announcement-title" hidden>
-      <p class="eyebrow">From the lab</p>
-      <h2 id="announcement-title"></h2>
-      <p id="countdown" role="timer" aria-live="off" aria-label="Time remaining" hidden></p>
-      <p id="countdown-target" hidden></p>
-      <p id="announcement-body"></p>
+      <div class="copy"><p class="eyebrow">From the lab</p><h2 id="announcement-title"></h2>
+        <p id="announcement-body"></p>
+        <p id="countdown" role="timer" aria-live="off" aria-label="Time remaining" hidden></p>
+        <p id="countdown-target" hidden></p>
+      </div>
       <div id="display-information" class="information" hidden></div>
     </article>
     <noscript><p>JavaScript is required to load published announcements. No content is cached here.</p></noscript>
   </main>
-  <footer>
-    <p>Automatic rotation: 15 seconds per announcement. Manual navigation pauses rotation.<br>Next feed check: 10 seconds after each request completes.</p>
-    <button id="refresh" type="button" disabled>Refresh published content</button>
-  </footer>
+  <footer><p id="fit-warning" hidden></p><p>30 seconds per content page · Manual navigation pauses rotation · Feed check: 10 seconds after each request completes.</p></footer>
 </body>
 </html>

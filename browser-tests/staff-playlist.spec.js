@@ -194,9 +194,10 @@ test('metadata reorder preserves selected UUID and running dwell then uses the n
   demo.advance(10000); await page.clock.runFor(10000);
   demo.store.manage(2, 'priority', expected(demo.store, 2), 20);
   await refreshDisplay(page); await expect(page.locator('#announcement-title')).toHaveText('First');
-  demo.advance(5000); await page.clock.runFor(5000); await expect(page.locator('#announcement-title')).toHaveText('Third');
+  for (let step = 0; step < 4; step++) { demo.advance(5000); await page.clock.runFor(5000); await expect(page.getByRole('button', { name: 'Refresh published content', exact: true })).toBeEnabled(); }
+  await expect(page.locator('#announcement-title')).toHaveText('Third');
   for (const title of ['Second', 'First']) {
-    for (let step = 0; step < 3; step++) { demo.advance(5000); await page.clock.runFor(5000); await expect(page.getByRole('button', { name: 'Refresh published content', exact: true })).toBeEnabled(); }
+    for (let step = 0; step < 6; step++) { demo.advance(5000); await page.clock.runFor(5000); await expect(page.getByRole('button', { name: 'Refresh published content', exact: true })).toBeEnabled(); }
     await expect(page.locator('#announcement-title')).toHaveText(title);
   }
 });

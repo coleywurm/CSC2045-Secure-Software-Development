@@ -1,5 +1,7 @@
 # Published announcement rotation and navigation
 
+This guide records the original15-second snapshot-rotation checkpoint. The subsequent local TV/content-page extension uses explicitly approved30seconds PER CONTENT PAGE; see tv-content-pages.md for current behavior and its pending host/CI verification.
+
 ## Original rotation scope and subsequent checkpoint
 
 Rotation subsequently passed both Docker hosts by student report and actual push46718668308/PR46718682092/post-main46721217399 checks,315Node/74Chromium, then merged via separately approved PR#8 at352a93a. New local countdown behavior is documented separately in structured-countdown.md (359Node/87Chromium, host/CI pending).

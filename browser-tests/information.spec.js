@@ -1,3 +1,4 @@
+import { readContentPages } from './content-page-helpers.js';
 import { test as base, expect } from '@playwright/test';
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
@@ -167,10 +168,10 @@ test('mixed information/countdown rotation and manual wraps clear the previous t
   const countdown = demo.store.create({ ...text, contentType: 'countdown', targetAt: demo.now() + 60000 }); demo.store.publish(countdown.id, 1, 0, 2);
   await page.clock.install({ time: new Date('2030-01-01T00:00:00Z') }); await page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));
   await page.goto('/display'); await expect(page.locator('#display-information table')).toBeVisible();
-  for (let index = 0; index < 6; index += 1) {
+  for (let index = 0; index < 12; index += 1) {
     demo.advance(5000); await page.clock.runFor(5000);
     await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeEnabled();
-    if (index === 2) { await expect(page.locator('#display-information ol')).toBeVisible(); await expect(page.locator('#display-information table')).toHaveCount(0); }
+    if (index === 5) { await expect(page.locator('#display-information ol')).toBeVisible(); await expect(page.locator('#display-information table')).toHaveCount(0); }
   }
   await expect(page.getByRole('timer')).toBeVisible(); await expect(page.locator('#display-information')).toHaveText('');
   await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
@@ -184,11 +185,14 @@ for (const kind of ['hours', 'rules']) {
         : { rules: Array.from({ length: 6 }, (_, index) => `${index} <b>Sample</b> ` + 'R'.repeat(100)) };
       seed(demo, kind, content); await page.setViewportSize({ width, height }); await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/display'); await expect(page.locator('#display-information')).toBeVisible();
-      const rows = page.locator(kind === 'hours' ? '#display-information tbody tr' : '#display-information ol li');
-      await expect(rows).toHaveCount(kind === 'hours' ? 7 : 6);
-      if (kind === 'rules') { await expect(rows).toHaveText(content.rules); expect(await page.locator('#display-information b').count()).toBe(0); }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.keyboard.press('Tab'); await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeFocused();
+      const entries = (await readContentPages(page, async () => {
+        expect(await page.locator('#display-information b').count()).toBe(0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        return kind === 'hours' ? page.locator('#display-information tbody tr').evaluateAll((nodes) => nodes.map((node) => ({ label: node.querySelector('th').textContent, hours: node.querySelector('td').textContent })))
+          : page.locator('#display-information ol li').allTextContents();
+      })).flat();
+      expect(entries).toEqual(kind === 'hours' ? content.rows : content.rules);
       await expect(page.locator('#display-information')).toContainText('Course demo');
     });
   }

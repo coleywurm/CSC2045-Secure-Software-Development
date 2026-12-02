@@ -6,7 +6,7 @@ const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; connect
 /** Callers pass fixed filenames only, never a request path. */
 export function sendDemoAsset(response, filename) {
   response.set({
-    'Content-Security-Policy': POLICY,
+    'Content-Security-Policy': POLICY + (filename === 'display.html' ? "; img-src 'self'" : ''),
     'X-Frame-Options': 'DENY',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   });

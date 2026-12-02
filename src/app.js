@@ -61,6 +61,8 @@ export function createApp({ demoAuth = null, now = Date.now, draftDatabasePath =
     ['/display-assets/display-feed-model.js', 'display-feed-model.js'],
     ['/display-assets/announcement-playlist.js', 'announcement-playlist.js'],
     ['/display-assets/countdown.js', 'countdown.js'],
+    ['/display-assets/content-pages.js', 'content-pages.js'],
+    ['/display-assets/panthers-logo.png', 'assets/panthers-logo.png'],
     ['/display-assets/information-data.js', 'information-data.js'],
     ['/display-assets/information-view.js', 'information-view.js'],
   ]) {

@@ -1,3 +1,4 @@
+import { readContentPages } from './content-page-helpers.js';
 import { test as base, expect } from '@playwright/test';
 import { createServer } from 'node:http';
 import { URL } from 'node:url';
@@ -123,7 +124,7 @@ test('all eight demo concepts rotate through validated snapshots without externa
   await page.clock.install({ time: new Date('2040-01-01T00:00:00Z') }); await page.clock.pauseAt(new Date('2040-01-01T00:00:01Z'));
   await page.goto('/display'); await expect(page.locator('#announcement-title')).toHaveText(all[0].title);
   for (let index = 1; index < all.length; index += 1) {
-    for (let step = 0; step < 3; step += 1) { demo.advance(5000); await page.clock.runFor(5000); await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeEnabled(); }
+    for (let step = 0; step < 6; step += 1) { demo.advance(5000); await page.clock.runFor(5000); await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeEnabled(); }
     await expect(page.locator('#announcement-title')).toHaveText(all[index].title);
     if (all[index].contentType !== 'countdown') await expect(page.locator('#countdown')).toHaveText('');
   }
@@ -146,12 +147,19 @@ for (const kind of Object.keys(examples)) {
           : kind === 'news-placeholder' ? { headlines: Array(3).fill('<b>Sample</b>' + 'H'.repeat(107)) } : {};
       seed(demo, kind, content); await page.setViewportSize({ width, height }); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/display');
       await expect(page.locator('#display-information')).toBeVisible(); expect(await page.locator('#display-information b, #display-information img, #display-information form, #display-information a').count()).toBe(0);
-      if (kind === 'rankings') { await expect(page.locator('#display-information tbody tr')).toHaveCount(10); await expect(page.locator('#display-information tbody tr').first()).toContainText('<b>Team</b>'); }
-      if (kind === 'signup') await expect(page.locator('#display-information li')).toHaveText(content.steps);
-      if (kind === 'news-placeholder') { await expect(page.locator('#display-information li')).toHaveText(content.headlines); await expect(page.locator('#display-information')).toContainText('RSS NOT CONNECTED'); }
+      if (kind === 'rankings') await expect(page.locator('#display-information tbody tr').first()).toContainText('<b>Team</b>');
+      if (kind === 'news-placeholder') await expect(page.locator('#display-information')).toContainText('RSS NOT CONNECTED');
       if (kind === 'photo-placeholder') await expect(page.getByRole('img', { name: 'Illustrative placeholder only. No student photo.', exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.keyboard.press('Tab'); await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeFocused();
+      if (kind === 'signup' || kind === 'news-placeholder') {
+        const entries = (await readContentPages(page, () => page.locator('#display-information li').allTextContents())).flat();
+        expect(entries).toEqual(kind === 'signup' ? content.steps : content.headlines);
+      }
+      if (kind === 'rankings') {
+        const rows = (await readContentPages(page, () => page.locator('#display-information tbody tr').evaluateAll((nodes) => nodes.map((node) => ({ rank: Number(node.querySelector('th').textContent), team: node.querySelector('td').textContent, points: Number(node.querySelectorAll('td')[1].textContent) }))))).flat();
+        expect(rows).toEqual(content.rows.map((row, index) => ({ rank: index + 1, ...row })));
+      }
     });
   }
 }
