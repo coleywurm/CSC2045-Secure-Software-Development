@@ -7,13 +7,12 @@ header > div { min-width: 0; }
 .brand, .eyebrow { font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
 .brand { color: #f2bacb; font-size: 1rem; margin: 0 0 6px; }
 h1 { font-size: clamp(1.2rem, 1.6vw, 1.8rem); margin: 0; }
-.scope, footer { color: #e2cbd4; }
+.scope { color: #e2cbd4; }
 .scope { margin: 6px 0 0; font-size: .875rem; }
-#display-status { margin: 0 0 10px; line-height: 1.3; }
-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-button { font: inherit; color: #fff; background: #292126; border: 2px solid #bda5ae; padding: 8px 12px; cursor: pointer; }
-button:disabled { opacity: .65; cursor: default; }
-button:focus-visible { outline: 3px solid #ffd8e3; outline-offset: 3px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+#holding { background: #8e0926; border-left: 6px solid #fff; padding: 32px; min-height: 280px; display: flex; flex-direction: column; justify-content: center; overflow-wrap: anywhere; }
+#holding h2 { font-size: clamp(32px, 5.5vw, 96px); }
+#holding p { font-size: clamp(20px, 1.8vw, 36px); }
 article { background: #8e0926; padding: clamp(16px, 1.5vw, 28px); overflow-wrap: anywhere; border-left: 6px solid #fff; }
 .copy { min-width: 0; }
 .eyebrow { margin: 0 0 12px; font-size: .875rem; }
@@ -29,18 +28,13 @@ h2 { font-size: clamp(2rem, 2.5vw, 3rem); line-height: 1.1; margin: 0 0 16px; te
 .information ol, .information ul { padding-left: 1.6em; font-size: clamp(1.25rem, 1.5vw, 1.8rem); line-height: 1.35; margin: 0; }
 .information li { padding: 6px 0; }
 .photo-placeholder { border: 2px dashed #e9c1cd; padding: 10px; font-size: clamp(1.25rem, 2vw, 2rem); font-weight: 700; line-height: 1.3; text-align: center; }
-footer { margin-top: 20px; font-size: .875rem; line-height: 1.3; }
-footer p { margin: 0; }
-#fit-warning { margin-bottom: 10px; color: #ffd8e3; }
 [hidden] { display: none !important; }
 /* JS opts into a measured, five-percent-safe viewport only when it can fit.
-   Nothing is overflow:hidden or scaled down; unsupported layouts stay readable. */
-body.tv-mode { height: 100dvh; min-height: 0; border: 0; padding: 5vh 5vw; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
+   Published content is never clipped or scaled down; unsupported layouts show a branded holding screen. */
+body.tv-mode { height: 100dvh; min-height: 0; border: 0; padding: 5vh 5vw; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 16px; }
 .tv-mode header { margin: 0; }
-.tv-mode main { display: grid; grid-template-rows: 84px minmax(0, 1fr); min-height: 0; }
-.tv-mode .display-toolbar { min-height: 0; }
-.tv-mode nav { margin: 0; }
-.tv-mode nav button { font-size: .875rem; padding: 6px 8px; }
+.tv-mode main { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.tv-mode #holding { min-height: 0; }
 .tv-mode article { min-height: 0; display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 20px; align-items: start; }
 .tv-mode article[data-kind="announcement"], .tv-mode article[data-kind="countdown"] { grid-template-columns: minmax(0, 1fr); }
 .tv-mode article:not(.compact-type) { align-items: center; }
@@ -51,7 +45,6 @@ body.tv-mode { height: 100dvh; min-height: 0; border: 0; padding: 5vh 5vw; displ
 .tv-mode article:not(.compact-type) .information ul { font-size: clamp(22px, 1.8vw, 36px); }
 .tv-mode article.context-page, .tv-mode article.stacked { grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
 .tv-mode .information { margin: 0; }
-.tv-mode footer { margin: 0; }
 @media (max-width: 600px) {
   header { align-items: flex-start; gap: 14px; }
   .brand-logo { width: 64px; }

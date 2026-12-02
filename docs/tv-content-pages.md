@@ -1,4 +1,6 @@
-# TV-oriented layout and 30-second content pages — local checkpoint
+# TV-oriented layout and 30-second content pages — original checkpoint
+
+Subsequent status: separately approved PR#13 merged87aecf3; actual push46776935938/PR46776946954/post-main46777689403 passed523Node/215Chromium. User review then rejected interactive public controls. The new local unattended-display.md supersedes this guide's public transport, manual recovery and scrolling-fallback behavior (524Node/230Chromium, new host/CI pending). The rest retains the reviewed original TV-page checkpoint.
 
 ## Approved scope and status
 

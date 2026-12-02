@@ -1,4 +1,4 @@
-import { readContentPages } from './content-page-helpers.js';
+import { freezeDisplayClock, displayIdle, advanceDisplay, nextAnnouncement, refreshDisplay as refresh, readContentPages } from './content-page-helpers.js';
 import { test as base, expect } from '@playwright/test';
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
@@ -26,14 +26,10 @@ const test = base.extend({
     finally { store.close(); app.locals.closeResources(); await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }); rmSync(directory, { recursive: true, force: true }); }
   },
   baseURL: async ({ demo }, use) => { await use(demo.origin); },
-  page: async ({ page }, use) => { const errors = []; page.on('pageerror', (error) => errors.push(error.message)); await use(page); expect(errors).toEqual([]); },
+  page: async ({ page }, use) => { const errors = []; page.on('pageerror', (error) => errors.push(error.message)); await freezeDisplayClock(page); await use(page); expect(errors).toEqual([]); },
 });
 function seed(demo, kind, contentData = data[kind]) {
   const draft = demo.store.create({ ...text, contentType: kind, contentData }); demo.store.publish(draft.id, 1, 0, 3); return draft;
-}
-async function refresh(page) {
-  await page.getByRole('button', { name: 'Refresh published content', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Refresh published content', exact: true })).toBeEnabled();
 }
 async function editor(page) {
   await page.goto('/auth/sign-in'); await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
@@ -156,36 +152,36 @@ test('malformed later information entry clears entire rendered list/cache and ca
   });
   await refresh(page); await expect(page.getByRole('status')).toContainText('Display unavailable');
   await expect(page.locator('#display-information')).toHaveText('');
-  await expect(page.getByRole('button', { name: 'Next announcement', exact: true })).toBeDisabled();
-  await page.locator('#next').evaluate((node) => node.dispatchEvent(new window.Event('click')));
+  await expect(page.locator('button, nav')).toHaveCount(0);
+  await advanceDisplay(page, 30000);
   await expect(page.locator('#display-information')).toHaveText('');
   await page.unroute('**/api/display-feed'); await refresh(page);
   await expect(page.locator('#display-information table')).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('Rotation paused');
+  await expect(page.getByRole('status')).toContainText('Automatic rotation enabled');
 });
-test('mixed information/countdown rotation and manual wraps clear the previous template', async ({ page, demo }) => {
+test('unattended information/countdown rotation and automatic wraps clear the previous template', async ({ page, demo }) => {
   seed(demo, 'hours'); seed(demo, 'rules');
   const countdown = demo.store.create({ ...text, contentType: 'countdown', targetAt: demo.now() + 60000 }); demo.store.publish(countdown.id, 1, 0, 2);
   await page.clock.install({ time: new Date('2030-01-01T00:00:00Z') }); await page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));
   await page.goto('/display'); await expect(page.locator('#display-information table')).toBeVisible();
   for (let index = 0; index < 12; index += 1) {
     demo.advance(5000); await page.clock.runFor(5000);
-    await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeEnabled();
+    await displayIdle(page);
     if (index === 5) { await expect(page.locator('#display-information ol')).toBeVisible(); await expect(page.locator('#display-information table')).toHaveCount(0); }
   }
   await expect(page.getByRole('timer')).toBeVisible(); await expect(page.locator('#display-information')).toHaveText('');
-  await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
+  await nextAnnouncement(page);
   await expect(page.locator('#display-information table')).toBeVisible(); await expect(page.locator('#countdown')).toHaveText('');
-  await expect(page.getByRole('status')).toContainText('Rotation paused');
+  await expect(page.getByRole('status')).toContainText('Automatic rotation enabled');
 });
 for (const kind of ['hours', 'rules']) {
-  for (const [width, height] of [[1920,1080], [1366,768], [1280,720], [360,800]]) {
+  for (const [width, height] of [[1920,1080], [1366,768], [1280,720]]) {
     test(`${kind} maximum entries preserve literal order and avoid horizontal clipping at ${width}x${height}`, async ({ page, demo }) => {
       const content = kind === 'hours' ? { rows: Array.from({ length: 7 }, (_, index) => ({ label: `${index} ` + 'L'.repeat(38), hours: 'H'.repeat(80) })) }
         : { rules: Array.from({ length: 6 }, (_, index) => `${index} <b>Sample</b> ` + 'R'.repeat(100)) };
       seed(demo, kind, content); await page.setViewportSize({ width, height }); await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/display'); await expect(page.locator('#display-information')).toBeVisible();
-      await page.keyboard.press('Tab'); await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeFocused();
+      await expect(page.locator('button, nav, input, a')).toHaveCount(0);
       const entries = (await readContentPages(page, async () => {
         expect(await page.locator('#display-information b').count()).toBe(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -201,15 +197,15 @@ test('unchanged information poll preserves DOM instead of repeatedly rewriting t
   seed(demo, 'hours');
   await page.clock.install({ time: new Date('2030-01-01T00:00:00Z') }); await page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));
   await page.goto('/display'); await expect(page.locator('#display-information table')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeEnabled();
+  await displayIdle(page);
   await page.evaluate(() => {
     window.informationMutations = 0;
     new window.MutationObserver(() => { window.informationMutations += 1; })
       .observe(document.querySelector('#display-information'), { childList: true, subtree: true, characterData: true });
   });
   const response = page.waitForResponse((value) => value.url().endsWith('/api/display-feed'));
-  demo.advance(10000); await page.clock.runFor(10000); await response;
-  await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeEnabled();
+  await advanceDisplay(page, 10000, demo.advance); await response;
+  await displayIdle(page);
   expect(await page.evaluate(() => window.informationMutations)).toBe(0);
 });
 

@@ -1,3 +1,4 @@
+import { freezeDisplayClock, displayIdle, advanceDisplay, refreshDisplay as refresh } from './content-page-helpers.js';
 import { test as base, expect } from '@playwright/test';
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
@@ -32,7 +33,7 @@ const test = base.extend({
   baseURL: async ({ demo }, use) => { await use(demo.origin); },
   page: async ({ page }, use) => {
     const errors = []; page.on('pageerror', (error) => errors.push(error.message));
-    await use(page); expect(errors).toEqual([]);
+    await freezeDisplayClock(page); await use(page); expect(errors).toEqual([]);
   },
 });
 function seed(demo, extra = {}) {
@@ -42,10 +43,6 @@ function seed(demo, extra = {}) {
 async function freeze(page) {
   await page.clock.install({ time: new Date('2040-01-01T00:00:00Z') });
   await page.clock.pauseAt(new Date('2040-01-01T00:00:01Z'));
-}
-async function refresh(page) {
-  await page.getByRole('button', { name: 'Refresh published content', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Refresh published content', exact: true })).toBeEnabled();
 }
 async function editor(page) {
   await page.goto('/auth/sign-in');
@@ -66,18 +63,18 @@ async function publish(page) {
   await expect(page.getByRole('status')).toContainText('published as a separate copy');
 }
 
-test('server-anchored countdown ticks during paused rotation despite wrong display calendar and completes at zero', async ({ page, demo }) => {
+test('server-anchored unattended countdown ticks despite wrong display calendar and completes at zero', async ({ page, demo }) => {
   seed(demo); await freeze(page); await page.goto('/display');
   await expect(page.getByRole('timer')).toHaveText('0d 00h 00m 03s');
   await expect(page.getByRole('timer')).toHaveAttribute('aria-live', 'off');
-  await page.getByRole('button', { name: 'Pause rotation', exact: true }).click();
+  await expect(page.locator('button, nav')).toHaveCount(0);
   demo.advance(1000); await page.clock.runFor(1000);
   await expect(page.getByRole('timer')).toHaveText('0d 00h 00m 02s');
   demo.advance(2000); await page.clock.runFor(2000);
   await expect(page.getByRole('timer')).toHaveText('Countdown complete');
   demo.advance(2000); await page.clock.runFor(2000);
   await expect(page.getByRole('timer')).toHaveText('Countdown complete');
-  await expect(page.getByRole('status')).toContainText('Rotation paused');
+  await expect(page.getByRole('status')).toContainText('Automatic rotation enabled');
 });
 
 test('saved target edits and type conversion do not change the public countdown until republished', async ({ page, demo }) => {
@@ -94,12 +91,12 @@ test('saved target edits and type conversion do not change the public countdown 
   demo.advance(1000); await page.clock.runFor(1000); await expect(page.locator('#countdown')).toHaveText('');
 });
 
-test('a past target is complete only inside its display schedule and expiry clears timer even while paused', async ({ page, demo }) => {
+test('a past target is complete only inside its display schedule and expiry automatically clears the timer', async ({ page, demo }) => {
   seed(demo, { targetAt: 0, startsAt: demo.now() + 1000, endsAt: demo.now() + 2000 });
   await freeze(page); await page.goto('/display');
   await expect(page.getByRole('status')).toContainText('No published announcements');
   demo.advance(1000); await refresh(page); await expect(page.getByRole('timer')).toHaveText('Countdown complete');
-  await expect(page.getByRole('status')).toContainText('Rotation paused');
+  await expect(page.getByRole('status')).toContainText('Automatic rotation enabled');
   demo.advance(1000); await refresh(page);
   await expect(page.getByRole('status')).toContainText('No published announcements');
   await expect(page.locator('#countdown')).toHaveText('');
@@ -121,7 +118,7 @@ test('invalid countdown response or missing server clock clears timer/list; fres
     await expect(page.locator('#countdown')).toHaveText('');
     demo.advance(1000); await page.clock.runFor(1000); await expect(page.locator('#countdown')).toHaveText('');
     await page.unroute('**/api/display-feed'); await refresh(page); await expect(page.getByRole('timer')).toBeVisible();
-    await expect(page.getByRole('status')).toContainText('Rotation paused');
+    await expect(page.getByRole('status')).toContainText('Automatic rotation enabled');
   }
 });
 
@@ -186,14 +183,13 @@ test('mixed rotation hides old countdown timer and returning to it uses elapsed 
   await expect(page.getByRole('timer')).toHaveText('0d 00h 01m 00s');
   for (let i = 0; i < 6; i += 1) {
     demo.advance(5000); await page.clock.runFor(5000);
-    await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeEnabled();
+    await displayIdle(page);
   }
   await expect(page.locator('#announcement-title')).toHaveText('Ordinary announcement');
   await expect(page.locator('#countdown')).toHaveText('');
-  demo.advance(1000); await page.clock.runFor(1000);
-  await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
-  await expect(page.getByRole('timer')).toHaveText('0d 00h 00m 29s');
-  await expect(page.getByRole('status')).toContainText('Rotation paused');
+  await advanceDisplay(page, 30000, demo.advance);
+  await expect(page.getByRole('timer')).toHaveText('Countdown complete');
+  await expect(page.getByRole('status')).toContainText('Automatic rotation enabled');
 });
 
 test('offline clears active countdown timer and no clock tick can restore stale data before a fresh read', async ({ page, demo, context }) => {
@@ -205,11 +201,11 @@ test('offline clears active countdown timer and no clock tick can restore stale 
   await expect(page.locator('#countdown')).toHaveText('');
   await context.setOffline(false);
   await expect(page.getByRole('timer')).toHaveText('0d 00h 00m 02s');
-  await expect(page.getByRole('status')).toContainText('Rotation paused');
+  await expect(page.getByRole('status')).toContainText('Automatic rotation enabled');
 });
 
-for (const [width, height] of [[1920, 1080], [1366, 768], [1280, 720], [360, 800]]) {
-  test(`countdown remains literal, keyboard accessible and without horizontal clipping at ${width}x${height}`, async ({ page, demo }) => {
+for (const [width, height] of [[1920, 1080], [1366, 768], [1280, 720]]) {
+  test(`countdown remains literal, noninteractive and without horizontal clipping at ${width}x${height}`, async ({ page, demo }) => {
     seed(demo, { title: '<img src=x onerror="window.countdownXss=1">', body: 'W'.repeat(2000) });
     await page.setViewportSize({ width, height }); await page.emulateMedia({ reducedMotion: 'reduce' });
     await freeze(page); await page.goto('/display');
@@ -217,8 +213,7 @@ for (const [width, height] of [[1920, 1080], [1366, 768], [1280, 720], [360, 800
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(await page.locator('#announcement img').count()).toBe(0);
     expect(await page.evaluate(() => window.countdownXss)).toBeUndefined();
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeFocused();
+    await expect(page.locator('button, input, a, nav')).toHaveCount(0);
   });
 }
 

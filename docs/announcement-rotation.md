@@ -1,6 +1,6 @@
 # Published announcement rotation and navigation
 
-This guide records the original15-second snapshot-rotation checkpoint. The subsequent local TV/content-page extension uses explicitly approved30seconds PER CONTENT PAGE; see tv-content-pages.md for current behavior and its pending host/CI verification.
+The current local unattended-display.md removes public transport and manual-resume recovery after explicit user feedback. This guide records the original15-second snapshot-rotation checkpoint. The subsequent local TV/content-page extension uses explicitly approved30seconds PER CONTENT PAGE; see tv-content-pages.md for current behavior and its pending host/CI verification.
 
 ## Original rotation scope and subsequent checkpoint
 
