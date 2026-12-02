@@ -49,6 +49,16 @@ test('logo is the reviewed fixed local PNG and only display HTML enables self im
   const script = await fetch(origin + '/display-assets/content-pages.js'); assert.equal(script.headers.get('content-security-policy').includes('img-src'), false);
   for (const path of ['/display-assets/assets/panthers-logo.png', '/display-assets/panthers-logo.svg', '/display-assets/assets/other.png']) assert.equal((await fetch(origin + path)).status, 404);
 });
+test('public signage HTML has no transport/operator elements, even with guessed control queries', async (t) => {
+  const origin = await fixture(t);
+  for (const suffix of ['', '?controls=true', '?debug=1&operator=true']) {
+    const response = await fetch(origin + '/display' + suffix); assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.doesNotMatch(html, /<(?:button|nav|input|a|form|footer)\b/i);
+    assert.doesNotMatch(html, /tabindex|onclick|onkeydown|Refresh published|Pause rotation|Resume rotation/);
+    assert.match(html, /id="holding"/); assert.match(html, /id="display-status" class="visually-hidden"/);
+  }
+});
 test('public page cannot enumerate other web files and missing feed is not an empty success', async (t) => {
   const origin = await fixture(t);
   for (const path of ['/display-assets/drafts.js', '/display-assets/sign-in.html', '/display-assets/.env.demo', '/api/display-feed']) {

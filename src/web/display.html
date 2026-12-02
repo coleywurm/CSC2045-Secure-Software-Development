@@ -3,28 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PCC E-Sports · Published announcements</title>
+  <title>PCC E-Sports · Signage</title>
   <link rel="stylesheet" href="/display-assets/display.css">
   <script type="module" src="/display-assets/display.js"></script>
 </head>
 <body>
   <header>
     <img class="brand-logo" src="/display-assets/panthers-logo.png" width="1440" height="1080" alt="Panthers Esports PCC">
-    <div><p class="brand">PCC / Panthers E-Sports</p><h1>Published announcements</h1>
-    <p class="scope">Restricted course demo · Fictional content · News/photo services not connected</p></div>
+    <div><h1 class="brand">PCC / Panthers E-Sports</h1>
+    <p class="scope">Course demo · Fictional examples</p></div>
   </header>
-  <main>
-    <div class="display-toolbar">
-      <p id="display-status" role="status" aria-live="polite">Published content has not loaded. JavaScript and a working feed are required.</p>
-      <nav aria-label="Announcement navigation">
-        <button id="previous" type="button" disabled>Previous announcement</button>
-        <button id="rotation" type="button" disabled>Pause rotation</button>
-        <button id="next" type="button" disabled>Next announcement</button>
-        <button id="previous-page" type="button" hidden disabled>Previous content page</button>
-        <button id="next-page" type="button" hidden disabled>Next content page</button>
-        <button id="refresh" type="button" disabled>Refresh published content</button>
-      </nav>
-    </div>
+  <main id="display-stage" aria-busy="true">
+    <p id="display-status" class="visually-hidden" role="status" aria-live="polite">Loading signage.</p>
+    <section id="holding" aria-label="Panthers E-Sports">
+      <h2>Stay in the game.</h2><p>Play. Connect. Compete.</p>
+    </section>
     <article id="announcement" aria-labelledby="announcement-title" hidden>
       <div class="copy"><p class="eyebrow">From the lab</p><h2 id="announcement-title"></h2>
         <p id="announcement-body"></p>
@@ -33,8 +26,7 @@
       </div>
       <div id="display-information" class="information" hidden></div>
     </article>
-    <noscript><p>JavaScript is required to load published announcements. No content is cached here.</p></noscript>
+    <noscript><p class="visually-hidden">JavaScript is required to load published signage. No content is cached here.</p></noscript>
   </main>
-  <footer><p id="fit-warning" hidden></p><p>30 seconds per content page · Manual navigation pauses rotation · Feed check: 10 seconds after each request completes.</p></footer>
 </body>
 </html>

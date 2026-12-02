@@ -1,3 +1,4 @@
+import { freezeDisplayClock, displayIdle, nextAnnouncement, refreshDisplay } from './content-page-helpers.js';
 import { test as base, expect } from '@playwright/test';
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
@@ -22,7 +23,7 @@ const test = base.extend({
     finally { store.close(); app.locals.closeResources(); await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }); rmSync(dir, { force: true, recursive: true }); }
   },
   baseURL: async ({ demo }, use) => { await use(demo.origin); },
-  page: async ({ page }, use) => { const errors = []; page.on('pageerror', (error) => errors.push(error.message)); await use(page); expect(errors).toEqual([]); },
+  page: async ({ page }, use) => { const errors = []; page.on('pageerror', (error) => errors.push(error.message)); await freezeDisplayClock(page); await use(page); expect(errors).toEqual([]); },
 });
 function seed(demo, title = text.title, extra = {}, publish = true) {
   const d = demo.store.create({ ...text, title, ...extra }); if (publish) demo.store.publish(d.id, 1, 0, 4); return d;
@@ -37,7 +38,6 @@ async function login(page) {
 }
 async function manager(page) { await login(page); await page.getByRole('link', { name: 'Playlist ordering and archive', exact: true }).click(); await expect(page.locator('#manage-message')).toContainText('Saved management page loaded'); }
 async function choose(page, title = text.title) { await page.locator('#manage-list button').filter({ hasText: title }).click(); await expect(page.locator('#manage-selected')).toBeVisible(); }
-async function refreshDisplay(page) { await page.getByRole('button', { name: 'Refresh published content', exact: true }).click(); await expect(page.getByRole('button', { name: 'Refresh published content', exact: true })).toBeEnabled(); }
 async function archive(page) { page.once('dialog', (d) => d.accept()); await page.getByRole('button', { name: 'Archive saved record…', exact: true }).click(); await expect(page.locator('#manage-message')).toContainText('Record archived'); }
 async function archivedView(page) { await page.getByLabel('View', { exact: true }).selectOption('true'); await expect(page.locator('#manage-page-note')).toContainText('Archived'); }
 async function publish(page) {
@@ -61,7 +61,7 @@ test('real two-context priority/archive/restore/review keeps private edits out o
     await choose(staff, 'Private new title'); await expect(staff.locator('#manage-public')).toContainText('Last public snapshot title: Second');
     await staff.getByText('Read retained private content (not a public preview)', { exact: true }).click(); await expect(staff.locator('#manage-body')).toHaveText('Private revised body.');
     await refreshDisplay(page); await expect(page.locator('#announcement-title')).toHaveText('First'); // Stable selected UUID.
-    await page.getByRole('button', { name: 'Next announcement', exact: true }).click(); await expect(page.locator('#announcement-title')).toHaveText('Second');
+    await nextAnnouncement(page); await expect(page.locator('#announcement-title')).toHaveText('Second');
     await expect(page.locator('#announcement-body')).toHaveText(text.body);
     await archive(staff); await refreshDisplay(page); await expect(page.locator('#announcement-title')).toHaveText('First');
     await archivedView(staff); await choose(staff, 'Private new title'); await expect(staff.getByLabel('Display priority (lower first)', { exact: true })).toBeDisabled();
@@ -69,7 +69,7 @@ test('real two-context priority/archive/restore/review keeps private edits out o
     await refreshDisplay(page); await expect(page.locator('#display-status')).toContainText('1 of 1');
     await staff.getByRole('link', { name: 'Private draft editor', exact: true }).click();
     await staff.getByRole('button', { name: 'Private new title (draft #2)', exact: true }).click(); await publish(staff);
-    await refreshDisplay(page); await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
+    await refreshDisplay(page); await nextAnnouncement(page);
     await expect(page.locator('#announcement-title')).toHaveText('Private new title'); await expect(page.locator('#announcement-body')).toHaveText('Private revised body.');
   } finally { await context.close(); }
 });
@@ -194,10 +194,10 @@ test('metadata reorder preserves selected UUID and running dwell then uses the n
   demo.advance(10000); await page.clock.runFor(10000);
   demo.store.manage(2, 'priority', expected(demo.store, 2), 20);
   await refreshDisplay(page); await expect(page.locator('#announcement-title')).toHaveText('First');
-  for (let step = 0; step < 4; step++) { demo.advance(5000); await page.clock.runFor(5000); await expect(page.getByRole('button', { name: 'Refresh published content', exact: true })).toBeEnabled(); }
+  for (let step = 0; step < 4; step++) { demo.advance(5000); await page.clock.runFor(5000); await displayIdle(page); }
   await expect(page.locator('#announcement-title')).toHaveText('Third');
   for (const title of ['Second', 'First']) {
-    for (let step = 0; step < 6; step++) { demo.advance(5000); await page.clock.runFor(5000); await expect(page.getByRole('button', { name: 'Refresh published content', exact: true })).toBeEnabled(); }
+    for (let step = 0; step < 6; step++) { demo.advance(5000); await page.clock.runFor(5000); await displayIdle(page); }
     await expect(page.locator('#announcement-title')).toHaveText(title);
   }
 });
@@ -206,7 +206,7 @@ test('archive of sole paused item clears it, restore does not recover it, explic
   demo.store.manage(1, 'archive', expected(demo.store, 1)); await refreshDisplay(page); await expect(page.locator('#announcement-title')).toHaveText('');
   demo.store.manage(1, 'restore', expected(demo.store, 1)); await refreshDisplay(page); await expect(page.locator('#announcement-title')).toHaveText('');
   demo.store.publish(1, demo.store.get(1).version, demo.store.publicationStatus(1).publicationVersion); await refreshDisplay(page);
-  await expect(page.locator('#announcement-title')).toHaveText(text.title); await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeEnabled();
+  await expect(page.locator('#announcement-title')).toHaveText(text.title); await expect(page.locator('button, nav')).toHaveCount(0);
 });
 test('a delayed successful action cannot repopulate metadata after a concurrent session failure', async ({ page, demo }) => {
   seed(demo); await manager(page); await choose(page);

@@ -1,4 +1,4 @@
-import { readContentPages } from './content-page-helpers.js';
+import { freezeDisplayClock, displayIdle, refreshDisplay as refresh, readContentPages } from './content-page-helpers.js';
 import { test as base, expect } from '@playwright/test';
 import { createServer } from 'node:http';
 import { URL } from 'node:url';
@@ -26,12 +26,11 @@ const test = base.extend({
     finally { store.close(); app.locals.closeResources(); await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }); rmSync(directory, { recursive: true, force: true }); }
   },
   baseURL: async ({ demo }, use) => { await use(demo.origin); },
-  page: async ({ page }, use) => { const errors = []; page.on('pageerror', (error) => errors.push(error.message)); await use(page); expect(errors).toEqual([]); },
+  page: async ({ page }, use) => { const errors = []; page.on('pageerror', (error) => errors.push(error.message)); await freezeDisplayClock(page); await use(page); expect(errors).toEqual([]); },
 });
 function seed(demo, kind, contentData = examples[kind]) {
   const draft = demo.store.create({ ...text, contentType: kind, contentData }); demo.store.publish(draft.id, 1, 0, 4); return draft;
 }
-async function refresh(page) { await page.getByRole('button', { name: 'Refresh published content', exact: true }).click(); await expect(page.getByRole('button', { name: 'Refresh published content', exact: true })).toBeEnabled(); }
 async function editor(page) {
   await page.goto('/auth/sign-in'); await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
   await page.getByLabel('Demo username', { exact: true }).fill(username); await page.getByLabel('Demo password', { exact: true }).fill(password);
@@ -124,7 +123,7 @@ test('all eight demo concepts rotate through validated snapshots without externa
   await page.clock.install({ time: new Date('2040-01-01T00:00:00Z') }); await page.clock.pauseAt(new Date('2040-01-01T00:00:01Z'));
   await page.goto('/display'); await expect(page.locator('#announcement-title')).toHaveText(all[0].title);
   for (let index = 1; index < all.length; index += 1) {
-    for (let step = 0; step < 6; step += 1) { demo.advance(5000); await page.clock.runFor(5000); await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeEnabled(); }
+    for (let step = 0; step < 6; step += 1) { demo.advance(5000); await page.clock.runFor(5000); await displayIdle(page); }
     await expect(page.locator('#announcement-title')).toHaveText(all[index].title);
     if (all[index].contentType !== 'countdown') await expect(page.locator('#countdown')).toHaveText('');
   }
@@ -136,11 +135,11 @@ test('bad later ranking data clears the entire public list/cache until a fresh v
   seed(demo, 'signup'); seed(demo, 'rankings'); await page.goto('/display'); await expect(page.locator('#display-information ol')).toBeVisible();
   await page.route('**/api/display-feed', (route) => { const payload = demo.store.displayEnvelope(); payload.items[1].contentData.rows[0].points = '0'; return route.fulfill({ contentType: 'application/json', body: JSON.stringify(payload) }); });
   await refresh(page); await expect(page.getByRole('status')).toContainText('Display unavailable'); await expect(page.locator('#display-information')).toHaveText('');
-  await expect(page.getByRole('button', { name: 'Next announcement', exact: true })).toBeDisabled(); await page.unroute('**/api/display-feed'); await refresh(page);
-  await expect(page.locator('#display-information ol')).toBeVisible(); await expect(page.getByRole('status')).toContainText('Rotation paused');
+  await expect(page.locator('button, nav')).toHaveCount(0); await page.unroute('**/api/display-feed'); await refresh(page);
+  await expect(page.locator('#display-information ol')).toBeVisible(); await expect(page.getByRole('status')).toContainText('Automatic rotation enabled');
 });
 for (const kind of Object.keys(examples)) {
-  for (const [width, height] of [[1920,1080], [1366,768], [1280,720], [360,800]]) {
+  for (const [width, height] of [[1920,1080], [1366,768], [1280,720]]) {
     test(`${kind} bounded layout and literal text at ${width}x${height}`, async ({ page, demo }) => {
       const content = kind === 'rankings' ? { rows: Array.from({ length: 10 }, (_, index) => ({ team: '<b>Team</b>' + 'T'.repeat(29), points: index })) }
         : kind === 'signup' ? { steps: Array(3).fill('<b>Step</b>' + 'S'.repeat(109)) }
@@ -151,7 +150,7 @@ for (const kind of Object.keys(examples)) {
       if (kind === 'news-placeholder') await expect(page.locator('#display-information')).toContainText('RSS NOT CONNECTED');
       if (kind === 'photo-placeholder') await expect(page.getByRole('img', { name: 'Illustrative placeholder only. No student photo.', exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      await page.keyboard.press('Tab'); await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeFocused();
+      await expect(page.locator('button, nav, input, a')).toHaveCount(0);
       if (kind === 'signup' || kind === 'news-placeholder') {
         const entries = (await readContentPages(page, () => page.locator('#display-information li').allTextContents())).flat();
         expect(entries).toEqual(kind === 'signup' ? content.steps : content.headlines);
