@@ -179,12 +179,12 @@ test('unrepresentable target load leaves selected type, target and typed text un
 });
 
 test('mixed rotation hides old countdown timer and returning to it uses elapsed server time, not a restarted clock', async ({ page, demo }) => {
-  seed(demo, { targetAt: demo.now() + 30000 });
+  seed(demo, { targetAt: demo.now() + 60000 });
   const announcement = demo.store.create({ ...text, title: 'Ordinary announcement' });
   demo.store.publish(announcement.id, 1, 0);
   await freeze(page); await page.goto('/display');
-  await expect(page.getByRole('timer')).toHaveText('0d 00h 00m 30s');
-  for (let i = 0; i < 3; i += 1) {
+  await expect(page.getByRole('timer')).toHaveText('0d 00h 01m 00s');
+  for (let i = 0; i < 6; i += 1) {
     demo.advance(5000); await page.clock.runFor(5000);
     await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeEnabled();
   }
@@ -192,7 +192,7 @@ test('mixed rotation hides old countdown timer and returning to it uses elapsed 
   await expect(page.locator('#countdown')).toHaveText('');
   demo.advance(1000); await page.clock.runFor(1000);
   await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
-  await expect(page.getByRole('timer')).toHaveText('0d 00h 00m 14s');
+  await expect(page.getByRole('timer')).toHaveText('0d 00h 00m 29s');
   await expect(page.getByRole('status')).toContainText('Rotation paused');
 });
 

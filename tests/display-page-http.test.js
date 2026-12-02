@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createApp } from '../src/app.js';
 const fetch = globalThis.fetch;
@@ -17,6 +19,8 @@ for (const [path, mime] of [
   ['/display-assets/display-feed-model.js', '(text|application)/javascript'],
   ['/display-assets/announcement-playlist.js', '(text|application)/javascript'],
   ['/display-assets/countdown.js', '(text|application)/javascript'],
+  ['/display-assets/content-pages.js', '(text|application)/javascript'],
+  ['/display-assets/panthers-logo.png', 'image/png'],
   ['/display-assets/information-data.js', '(text|application)/javascript'],
   ['/display-assets/information-view.js', '(text|application)/javascript'],
 ]) {
@@ -37,6 +41,14 @@ for (const [path, mime] of [
     assert.equal((await fetch(origin + path, { method: 'POST' })).status, 404);
   });
 }
+test('logo is the reviewed fixed local PNG and only display HTML enables self images', async (t) => {
+  const origin = await fixture(t);
+  const image = await fetch(origin + '/display-assets/panthers-logo.png');
+  assert.equal(createHash('sha256').update(Buffer.from(await image.arrayBuffer())).digest('hex'), 'f9cf29ffff131fbcba21ce99d37976567e14db0fbc3cb270667a3a864ef44218');
+  const page = await fetch(origin + '/display'); assert.match(page.headers.get('content-security-policy'), /img-src 'self'/);
+  const script = await fetch(origin + '/display-assets/content-pages.js'); assert.equal(script.headers.get('content-security-policy').includes('img-src'), false);
+  for (const path of ['/display-assets/assets/panthers-logo.png', '/display-assets/panthers-logo.svg', '/display-assets/assets/other.png']) assert.equal((await fetch(origin + path)).status, 404);
+});
 test('public page cannot enumerate other web files and missing feed is not an empty success', async (t) => {
   const origin = await fixture(t);
   for (const path of ['/display-assets/drafts.js', '/display-assets/sign-in.html', '/display-assets/.env.demo', '/api/display-feed']) {

@@ -14,16 +14,22 @@ const notices = {
   'photo-placeholder': 'Course demo · Photo placeholder. Uploads NOT CONNECTED — no student photos or submissions accepted.',
 };
 /** Literal DOM only. Validate/build completely before changing the rendered fragment. */
-export function renderInformation(container, kind, input) {
+export function renderInformation(container, kind, input, offset = 0, noticeOnly = false) {
+  if (typeof noticeOnly !== 'boolean') throw new TypeError('Invalid content page notice mode.');
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > 10) throw new TypeError('Invalid content page offset.');
   if (!INFORMATION_TYPES.includes(kind)) {
     if (container.childNodes.length) container.replaceChildren();
     container.hidden = true; signatures.delete(container); return;
   }
   const data = validateInformationData(kind, input);
-  const signature = JSON.stringify([kind, data]);
+  const signature = JSON.stringify([kind, data, offset, noticeOnly]);
   if (signatures.get(container) === signature) return;
   const fragment = document.createDocumentFragment();
   const notice = element('p', notices[kind]); notice.className = 'information-notice'; fragment.append(notice);
+  if (noticeOnly) {
+    container.replaceChildren(fragment); container.hidden = false;
+    signatures.set(container, signature); return;
+  }
   if (kind === 'hours' || kind === 'rankings') {
     const table = element('table');
     table.append(element('caption', kind === 'hours' ? 'Lab hours · Display text only' : 'Sample team rankings · Entered order, not live scores'));
@@ -33,7 +39,7 @@ export function renderInformation(container, kind, input) {
     }
     head.append(headings); table.append(head); const body = element('tbody');
     data.rows.forEach((row, index) => {
-      const tr = element('tr'); const label = element('th', kind === 'hours' ? row.label : String(index + 1));
+      const tr = element('tr'); const label = element('th', kind === 'hours' ? row.label : String(offset + index + 1));
       label.scope = 'row'; tr.append(label);
       if (kind === 'hours') tr.append(element('td', row.hours));
       else { tr.append(element('td', row.team), element('td', String(row.points))); }
@@ -46,6 +52,7 @@ export function renderInformation(container, kind, input) {
     placeholder.setAttribute('aria-label', 'Illustrative placeholder only. No student photo.'); fragment.append(placeholder);
   } else {
     const list = element(kind === 'news-placeholder' ? 'ul' : 'ol');
+    if (kind !== 'news-placeholder') list.start = offset + 1;
     const entries = kind === 'rules' ? data.rules : kind === 'signup' ? data.steps : data.headlines;
     for (const entry of entries) list.append(element('li', entry));
     fragment.append(list);

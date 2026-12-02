@@ -1,3 +1,4 @@
+import { readContentPages } from './content-page-helpers.js';
 import { test as base, expect } from '@playwright/test';
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
@@ -126,7 +127,7 @@ test('initial selection follows deterministic feed order and exposes rotation co
   published(demo);
   published(demo, { ...input, title: 'Second synthetic item' });
   await page.goto('/display');
-  await expect(page.getByRole('status')).toHaveText('Item 1 of 2. Automatic rotation enabled.');
+  await expect(page.getByRole('status')).toHaveText('Item 1 of 2. Page 1 of 1. Automatic rotation enabled.');
   await expect(page.locator('#announcement-title')).toHaveText(input.title);
   await expect(page.getByRole('button', { name: 'Pause rotation', exact: true })).toBeEnabled();
 });
@@ -268,18 +269,23 @@ test('duplicate refresh clicks do not start overlapping requests', async ({ page
 });
 
 for (const [width, height] of [[1920, 1080], [1366, 768], [1280, 720], [360, 800]]) {
-  test(`maximum text stays readable in document flow at ${width}x${height}, without horizontal clipping`, async ({ page, demo }) => {
+  test(`maximum text is preserved across pages or reading flow at ${width}x${height}, without horizontal clipping`, async ({ page, demo }) => {
     published(demo, { ...input, title: 'T'.repeat(120), body: 'W'.repeat(2000) });
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/display');
-    await expect(page.locator('#announcement-body')).toHaveText('W'.repeat(2000));
+    await expect(page.locator('#announcement')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(await page.locator('#announcement-body').evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Resume rotation', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeFocused();
+    await expect(page.getByRole('button', { name: await page.locator('#previous-page').isVisible() ? 'Previous content page' : 'Refresh published content', exact: true })).toBeFocused();
+    const chunks = await readContentPages(page, async () => {
+      expect(await page.locator('#announcement-body').evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+      return page.locator('#announcement-body').textContent();
+    });
+    expect(chunks.join('')).toBe('W'.repeat(2000));
     expect(await page.locator('#announcement').evaluate((node) => window.getComputedStyle(node).animationName)).toBe('none');
   });
 }
@@ -302,15 +308,15 @@ function pair(demo) {
   return { first, second };
 }
 
-test('15-second autoplay wraps and unchanged 10-second polls cannot starve its dwell', async ({ page, demo }) => {
+test('30-second autoplay wraps and unchanged 10-second polls cannot starve its dwell', async ({ page, demo }) => {
   pair(demo);
   await frozenClock(page); await page.goto('/display');
   await expect(page.locator('#announcement-title')).toHaveText(input.title);
-  await advanceRotation(page, 14999);
+  await advanceRotation(page, 29999);
   await expect(page.locator('#announcement-title')).toHaveText(input.title);
   await advanceRotation(page, 1);
   await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
-  await advanceRotation(page, 15000);
+  await advanceRotation(page, 30000);
   await expect(page.locator('#announcement-title')).toHaveText(input.title);
 });
 
@@ -330,7 +336,7 @@ test('pause/resume and manual forward/back wrap are keyboard operable with a fre
   await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
   await expect(page.locator('#announcement-title')).toHaveText(input.title);
   await page.getByRole('button', { name: 'Resume rotation', exact: true }).click();
-  await advanceRotation(page, 14999);
+  await advanceRotation(page, 29999);
   await expect(page.locator('#announcement-title')).toHaveText(input.title);
   await advanceRotation(page, 1);
   await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
@@ -345,7 +351,7 @@ test('withdrawn selection is removed even while paused and remaining selection s
   await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
   await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
   demo.store.withdraw(first.draft.id, 1); await refresh(page);
-  await expect(page.getByRole('status')).toHaveText('Item 1 of 2. Rotation paused.');
+  await expect(page.getByRole('status')).toHaveText('Item 1 of 2. Page 1 of 1. Rotation paused.');
   await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
   demo.store.withdraw(second.draft.id, 1); await refresh(page);
   await expect(page.locator('#announcement-title')).toHaveText('Third synthetic item');
@@ -364,7 +370,7 @@ test('republishing selected content restarts its dwell but an unrelated added it
   await advanceRotation(page, 10000);
   published(demo, { ...input, title: 'Third synthetic item' }); await refresh(page);
   await expect(page.getByRole('button', { name: 'Refresh published content' })).toBeEnabled();
-  await advanceRotation(page, 4999);
+  await advanceRotation(page, 19999);
   await expect(page.locator('#announcement-title')).toHaveText('Revised published title');
   await advanceRotation(page, 1);
   await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
@@ -379,7 +385,7 @@ test('reduced-motion starts paused, manual navigation still works and explicit r
   await page.getByRole('button', { name: 'Next announcement', exact: true }).click();
   await expect(page.locator('#announcement-title')).toHaveText('Second synthetic item');
   await page.getByRole('button', { name: 'Resume rotation', exact: true }).click();
-  await advanceRotation(page, 15000);
+  await advanceRotation(page, 30000);
   await expect(page.locator('#announcement-title')).toHaveText(input.title);
   expect(await page.locator('#announcement').evaluate((node) => window.getComputedStyle(node).animationName)).toBe('none');
 });

@@ -1,4 +1,6 @@
-# Staff playlist management — local checkpoint
+# Staff playlist management — original checkpoint
+
+Subsequent status: separately approved PR#12 merged8f24d05; actual push46765139141/PR46765148722/post-main46765970487 passed495Node/156Chromium. The new local TV layout/30-second content-page extension is documented in tv-content-pages.md (523Node/215Chromium, new host/CI pending). The rest retains the reviewed original management checkpoint, including its then-pending hosted status.
 
 ## Restricted scope
 
