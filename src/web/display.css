@@ -1,33 +1,33 @@
-:root { color-scheme: dark; font-family: Arial, Helvetica, sans-serif; background: #100e0d; color: #fff; }
+:root { color-scheme: dark; font-family: var(--font-display); background: var(--color-background); color: var(--color-text); }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; padding: 24px clamp(20px, 5vw, 96px); border-top: 8px solid #8e0926; }
+body { margin: 0; min-height: 100vh; padding: var(--space-page) clamp(20px, 5vw, 96px); border-top: 8px solid var(--color-brand); }
 header { display: flex; gap: 24px; align-items: center; margin-bottom: 20px; }
 header > div { min-width: 0; }
 .brand-logo { width: clamp(80px, 6.25vw, 120px); height: auto; flex: 0 0 auto; object-fit: contain; }
 .brand, .eyebrow { font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
-.brand { color: #f2bacb; font-size: 1rem; margin: 0 0 6px; }
+.brand { color: var(--color-accent); font-size: 1rem; margin: 0 0 6px; }
 h1 { font-size: clamp(1.2rem, 1.6vw, 1.8rem); margin: 0; }
-.scope { color: #e2cbd4; }
+.scope { color: var(--color-muted); }
 .scope { margin: 6px 0 0; font-size: .875rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-#holding { background: #8e0926; border-left: 6px solid #fff; padding: 32px; min-height: 280px; display: flex; flex-direction: column; justify-content: center; overflow-wrap: anywhere; }
+#holding { background: var(--color-brand); border-left: 6px solid var(--color-text); padding: 32px; min-height: 280px; display: flex; flex-direction: column; justify-content: center; overflow-wrap: anywhere; }
 #holding h2 { font-size: clamp(32px, 5.5vw, 96px); }
 #holding p { font-size: clamp(20px, 1.8vw, 36px); }
-article { background: #8e0926; padding: clamp(16px, 1.5vw, 28px); overflow-wrap: anywhere; border-left: 6px solid #fff; }
+article { background: var(--color-brand); padding: clamp(16px, 1.5vw, 28px); overflow-wrap: anywhere; border-left: 6px solid var(--color-text); }
 .copy { min-width: 0; }
 .eyebrow { margin: 0 0 12px; font-size: .875rem; }
 h2 { font-size: clamp(2rem, 2.5vw, 3rem); line-height: 1.1; margin: 0 0 16px; text-transform: uppercase; }
 #announcement-body { font-size: clamp(1.25rem, 1.5vw, 1.8rem); line-height: 1.35; white-space: pre-wrap; margin: 0; }
 #countdown { font-size: clamp(2rem, 3.5vw, 4rem); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; margin: 20px 0 10px; }
 #countdown-target { font-size: 1rem; line-height: 1.35; margin: 0; }
-.information { min-width: 0; margin-top: 20px; padding: 16px; background: #100e0d; border: 1px solid #bda5ae; overflow-wrap: anywhere; }
+.information { min-width: 0; margin-top: 20px; padding: 16px; background: var(--color-background); border: 1px solid var(--color-border); overflow-wrap: anywhere; }
 .information-notice { font-size: .875rem; line-height: 1.3; margin: 0 0 10px; }
 .information table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: clamp(1.25rem, 1.5vw, 1.8rem); line-height: 1.3; }
 .information caption { text-align: left; font-size: .875rem; margin-bottom: 8px; }
-.information th, .information td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #706066; vertical-align: top; }
+.information th, .information td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--color-divider); vertical-align: top; }
 .information ol, .information ul { padding-left: 1.6em; font-size: clamp(1.25rem, 1.5vw, 1.8rem); line-height: 1.35; margin: 0; }
 .information li { padding: 6px 0; }
-.photo-placeholder { border: 2px dashed #e9c1cd; padding: 10px; font-size: clamp(1.25rem, 2vw, 2rem); font-weight: 700; line-height: 1.3; text-align: center; }
+.photo-placeholder { border: 2px dashed var(--color-placeholder); padding: 10px; font-size: clamp(1.25rem, 2vw, 2rem); font-weight: 700; line-height: 1.3; text-align: center; }
 [hidden] { display: none !important; }
 /* JS opts into a measured, five-percent-safe viewport only when it can fit.
    Published content is never clipped or scaled down; unsupported layouts show a branded holding screen. */

@@ -1,0 +1,20 @@
+/* Shared brand values only: page layouts stay in their own stylesheets.
+   Palette sampled from the supplied logo/Rally Poster, not an official brand guide. */
+:root {
+  --color-brand: #8e0926;
+  --color-background: #100e0d;
+  --color-surface: #1e171a;
+  --color-selected: #33151f;
+  --color-text: #fff;
+  --color-muted: #e2cbd4;
+  --color-accent: #f2bacb;
+  --color-border: #bda5ae;
+  --color-divider: #706066;
+  --color-placeholder: #e9c1cd;
+  --color-error: #ffc5bd;
+  --color-focus: #fff;
+  --font-display: Arial, Helvetica, sans-serif;
+  --font-ui: system-ui, sans-serif;
+  --space-page: 24px;
+  --space-control: 12px;
+}

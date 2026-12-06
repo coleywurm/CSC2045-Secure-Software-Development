@@ -14,6 +14,7 @@ async function fixture(t) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 for (const [path, mime] of [
+  ['/theme.css', 'text/css'],
   ['/display', 'text/html'], ['/display-assets/display.css', 'text/css'],
   ['/display-assets/display.js', '(text|application)/javascript'],
   ['/display-assets/display-feed-model.js', '(text|application)/javascript'],
