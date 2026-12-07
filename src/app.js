@@ -55,6 +55,7 @@ export function createApp({ demoAuth = null, now = Date.now, draftDatabasePath =
 
   // Public fixed assets contain no account data and do not initialize sessions.
   for (const [route, filename] of [
+    ['/theme.css', 'theme.css'],
     ['/display', 'display.html'],
     ['/display-assets/display.css', 'display.css'],
     ['/display-assets/display.js', 'display.js'],
