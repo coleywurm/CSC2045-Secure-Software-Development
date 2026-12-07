@@ -58,7 +58,7 @@ for (const path of pages) {
     await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(16, 14, 13)');
     await expect(page.locator('html')).toHaveCSS('color', 'rgb(255, 255, 255)');
     if (path === '/display') {
-      await expect(page.locator('#announcement')).toHaveCSS('background-color', 'rgb(142, 9, 38)');
+      await expect(page.locator('body')).toHaveCSS('background-image', 'linear-gradient(120deg, rgb(142, 9, 38) 61%, rgb(16, 14, 13) 61%)');
       await expect(page.locator('html')).toHaveCSS('font-family', 'Arial, Helvetica, sans-serif');
       await expect(page.locator('button, nav, a, input, form, [tabindex]')).toHaveCount(0);
       await expect(page.locator('body')).not.toContainText('PRIVATE theme fixture');
@@ -76,15 +76,17 @@ async function contrast(page, selector, property, backgroundSelector, background
     const channels = (s) => s.match(/[\d.]+/g).slice(0, 3).map(Number).map((n) => { const c = n / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
     const luminance = (color) => { const [r, g, b] = channels(color); return .2126 * r + .7152 * g + .0722 * b; };
     const a = luminance(window.getComputedStyle(document.querySelector(selector)).getPropertyValue(property));
-    const b = luminance(window.getComputedStyle(document.querySelector(backgroundSelector)).getPropertyValue(backgroundProperty));
-    return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    const background = window.getComputedStyle(document.querySelector(backgroundSelector)).getPropertyValue(backgroundProperty);
+    const colors = backgroundProperty === 'background-image' ? [...background.matchAll(/rgb\([^)]+\)/g)].map((m) => m[0]) : [background];
+    if (!colors.length) throw new Error('Expected measured gradient colors.');
+    return Math.min(...colors.map((color) => { const b = luminance(color); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }));
   }, { selector, property, backgroundSelector, backgroundProperty });
 }
 for (const path of pages) {
   test(`representative rendered text and control contrast on ${path}`, async ({ page }) => {
     if (path.startsWith('/staff')) await login(page); await open(page, path);
     if (path === '/display') {
-      expect(await contrast(page, '#announcement-title', 'color', '#announcement')).toBeGreaterThanOrEqual(4.5);
+      expect(await contrast(page, '#announcement-title', 'color', 'body', 'background-image')).toBeGreaterThanOrEqual(4.5);
       expect(await contrast(page, '.brand', 'color', 'html')).toBeGreaterThanOrEqual(4.5);
     } else {
       expect(await contrast(page, '.card', 'color', '.card')).toBeGreaterThanOrEqual(4.5);
@@ -112,7 +114,8 @@ test('editing only the shared sheet propagates brand color to all four pages', a
   await login(page);
   for (const path of ['/display', '/staff/drafts', '/staff/playlist']) {
     await open(page, path);
-    await expect(page.locator(path === '/display' ? '#announcement' : '.card')).toHaveCSS(path === '/display' ? 'background-color' : 'border-top-color', 'rgb(98, 11, 36)');
+    if (path === '/display') await expect(page.locator('body')).toHaveCSS('background-image', 'linear-gradient(120deg, rgb(98, 11, 36) 61%, rgb(16, 14, 13) 61%)');
+    else await expect(page.locator('.card')).toHaveCSS('border-top-color', 'rgb(98, 11, 36)');
   }
 });
 test('selected private draft uses shared state colors and saving never republishes', async ({ page }) => {

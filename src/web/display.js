@@ -12,6 +12,8 @@ const holding = document.querySelector('#holding');
 const information = document.querySelector('#display-information');
 const countdown = document.querySelector('#countdown');
 const countdownTarget = document.querySelector('#countdown-target');
+const brand = document.querySelector('header');
+const announcementBrand = document.querySelector('#announcement-brand');
 const playlist = new AnnouncementPlaylist({ playing: !document.hidden });
 let pages = [];
 let pageIndex = 0;
@@ -31,7 +33,14 @@ let controller;
 const unavailable = 'Display unavailable. Published content is hidden until a successful refresh.';
 function setText(node, value) { if (node.textContent !== value) node.textContent = value; }
 function cancelRotation() { window.clearTimeout(rotationTimer); rotationTimer = undefined; }
+function setAnnouncementComposition(enabled) {
+  document.body.classList.toggle('rally-announcement', enabled);
+  announcementBrand.hidden = !enabled;
+  if (enabled) { if (brand.parentNode !== announcementBrand) announcementBrand.append(brand); }
+  else if (brand.parentNode !== document.body) stage.before(brand);
+}
 function clearRendered() {
+  setAnnouncementComposition(false);
   window.clearTimeout(countdownTimer); countdownTimer = undefined;
   countdown.hidden = countdownTarget.hidden = true;
   setText(countdown, ''); setText(countdownTarget, ''); setText(title, ''); setText(body, '');
@@ -67,28 +76,40 @@ function paint(page) {
 function fits(page) {
   paint(page);
   const rect = panel.getBoundingClientRect();
-  const header = document.querySelector('header').getBoundingClientRect();
-  const childrenFit = [panel.querySelector('.copy'), information].every((node) => {
+  const header = brand.getBoundingClientRect();
+  const poster = document.body.classList.contains('rally-announcement');
+  const childrenFit = [panel.querySelector('.copy'), information, announcementBrand].every((node) => {
     if (node.hidden) return true;
     const child = node.getBoundingClientRect();
     return child.top >= rect.top - 1 && child.bottom <= rect.bottom + 1 && child.left >= rect.left - 1 && child.right <= rect.right + 1;
   });
-  return childrenFit && header.bottom <= rect.top + 1
+  const brandFits = poster
+    ? header.left >= rect.left - 1 && header.right <= rect.right + 1 && header.top >= rect.top - 1 && header.bottom <= rect.bottom + 1
+      && brand.scrollWidth <= brand.clientWidth + 1 && brand.scrollHeight <= brand.clientHeight + 1
+    : header.bottom <= rect.top + 1;
+  return childrenFit && brandFits
     && panel.scrollHeight <= panel.clientHeight + 1 && panel.scrollWidth <= panel.clientWidth + 1
     && document.documentElement.scrollHeight <= window.innerHeight + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1;
 }
 function preparePages(item, force = false) {
   const key = `${window.innerWidth}x${window.innerHeight}@${window.getComputedStyle(document.documentElement).fontSize}:${JSON.stringify(item)}`;
-  if (!force && key === layoutKey) return;
+  const tv = window.innerWidth >= 900 && window.innerHeight >= 560;
+  const poster = tv && (item.contentType ?? 'announcement') === 'announcement';
+  if (!force && key === layoutKey) {
+    // Holding/visibility clears restore the neutral header. Reapply only a fitted,
+    // freshly eligible cached page, never the previously refused layout.
+    if (fitted) setAnnouncementComposition(poster);
+    return;
+  }
   const sameContent = selectedId === item.id && layoutKey.slice(layoutKey.indexOf(':') + 1) === JSON.stringify(item);
   const retainedPage = sameContent ? pageIndex : 0;
-  const tv = window.innerWidth >= 900 && window.innerHeight >= 560;
   document.body.classList.toggle('tv-mode', tv);
+  setAnnouncementComposition(poster);
   panel.dataset.kind = item.contentType ?? 'announcement';
   panel.classList.remove('stacked', 'compact-type');
   pages = [];
   if (tv) {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < (poster ? 2 : 3); attempt++) {
       if (attempt === 1) panel.classList.add('compact-type');
       if (attempt === 2) panel.classList.add('stacked');
       try { pages = planContentPages(item, fits); break; }

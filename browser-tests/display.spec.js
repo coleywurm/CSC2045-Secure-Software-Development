@@ -96,7 +96,10 @@ test('server eligibility remains start-inclusive/end-exclusive despite an incorr
 test('malicious-looking public title/body remain literal and preserve newlines', async ({ page, demo }) => {
   const data = { ...input, title: '<img src=x onerror="window.playerXss=1">', body: '<script>window.playerXss=1</script>\nLiteral second line.' }; published(demo, data); await page.goto('/display');
   await expect(page.locator('#announcement-title')).toHaveText(data.title); await expect(page.locator('#announcement-body')).toHaveText(data.body);
-  expect(await page.locator('#announcement img, #announcement script').count()).toBe(0); expect(await page.evaluate(() => window.playerXss)).toBeUndefined();
+  expect(await page.locator('#announcement .copy img, #announcement script, #announcement img:not(.brand-logo)').count()).toBe(0);
+  await expect(page.locator('#announcement img')).toHaveCount(1);
+  await expect(page.locator('#announcement-brand header > img.brand-logo')).toHaveAttribute('src', '/display-assets/panthers-logo.png');
+  expect(await page.evaluate(() => window.playerXss)).toBeUndefined();
   expect(await page.locator('#announcement-body').evaluate((node) => window.getComputedStyle(node).whiteSpace)).toBe('pre-wrap');
 });
 for (const failure of ['503','404','malformed JSON','private fields','wrong MIME','bad later item','redirect']) {
