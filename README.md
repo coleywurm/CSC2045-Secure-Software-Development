@@ -2,7 +2,9 @@
 
 CSC2045 Secure Software Development course project.
 
-**Current local milestone: announcement poster composition.** Announcements now use a diagonal maroon/near-black background, left headline/body and larger right-side crest, preserving measured full-content pages and automatic playback. Other templates remain unchanged; extra mockup event-detail fields are not implemented. See [announcement composition](docs/announcement-composition.md) for scope and local verification. Human review, new host/CI gates and public integration of this increment remain pending; no deployment.
+**Current local milestone: lab-hours poster composition.** Lab hours now place the crest above the hours panel on the right, with title/introduction on the left and a shared diagonal background. Complete ordered rows, measured pagination, visible sample-hours disclosure and automatic playback are preserved. Announcements, the other six templates and staff layouts remain unchanged. See [hours composition](docs/hours-composition.md). Human review, new host/CI gates and public integration of this increment remain pending; no deployment.
+
+**Previously merged: announcement composition.** See [announcement composition](docs/announcement-composition.md). Extra mockup event-detail fields are not implemented.
 
 **Previously merged: shared brand theme.** All four pages share palette/font/spacing values; staff pages use the signage brand family. See [shared theme](docs/shared-theme.md). The separately disclosed development-only dependency advisory remains open.
 
@@ -91,7 +93,7 @@ npm run test:browser
 npm run check:all
 ```
 
-npm test runs536 local Node/storage/HTTP cases with test concurrency capped at2. npm run test:browser runs260 sandboxed Chromium workflows; npm run check:all runs both suites. The pre-composition shared-theme checkpoint covered534Node/243browser cases; it does not verify this new composition increment automatically. Docker's lightweight test target runs Node/HTTP cases only, not Chromium. npm run lint runs pinned ESLint10.16.0 with the repository's explicit small rule set. npm run check combines syntax, lint and unit checks. The dependency audit is separate and only identifies known reported package vulnerabilities. The GitHub workflow runs installation, combined checks and the audit with read-only permissions; see docs/automated-checks.md for its findings policy, local evidence and remaining GitHub verification. npm run test:watch reruns unit tests while editing.
+npm test runs539 local Node/storage/HTTP cases with test concurrency capped at2. npm run test:browser runs282 sandboxed Chromium workflows; npm run check:all runs both suites. The pre-hours announcement checkpoint covered536Node/260browser cases; it does not verify this new hours increment automatically. Docker's lightweight test target runs Node/HTTP cases only, not Chromium. npm run lint runs pinned ESLint10.16.0 with the repository's explicit small rule set. npm run check combines syntax, lint and unit checks. The dependency audit is separate and only identifies known reported package vulnerabilities. The GitHub workflow runs installation, combined checks and the audit with read-only permissions; see docs/automated-checks.md for its findings policy, local evidence and remaining GitHub verification. npm run test:watch reruns unit tests while editing.
 
 Use WebStorm's package.json run arrow beside test or check, just as for start. Tests run separately from any existing development server and require no external database service, VPN, real-time delay or student data. SQLite tests create/remove isolated temporary databases; HTTP auth tests start/close temporary loopback listeners with synthetic credentials. They are not a full application/security audit. The earlier mockup checks are not tests of this new application's missing features.
 

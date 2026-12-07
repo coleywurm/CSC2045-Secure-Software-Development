@@ -13,6 +13,7 @@ const information = document.querySelector('#display-information');
 const countdown = document.querySelector('#countdown');
 const countdownTarget = document.querySelector('#countdown-target');
 const brand = document.querySelector('header');
+const brandText = brand.querySelector('div');
 const announcementBrand = document.querySelector('#announcement-brand');
 const playlist = new AnnouncementPlaylist({ playing: !document.hidden });
 let pages = [];
@@ -33,14 +34,18 @@ let controller;
 const unavailable = 'Display unavailable. Published content is hidden until a successful refresh.';
 function setText(node, value) { if (node.textContent !== value) node.textContent = value; }
 function cancelRotation() { window.clearTimeout(rotationTimer); rotationTimer = undefined; }
-function setAnnouncementComposition(enabled) {
-  document.body.classList.toggle('rally-announcement', enabled);
+function setPosterComposition(kind) {
+  const enabled = kind !== null;
+  document.body.classList.toggle('rally-announcement', kind === 'announcement');
+  document.body.classList.toggle('rally-hours', kind === 'hours');
+  // Hours retains the visible sample-hours notice in its panel on every page.
+  brandText.classList.toggle('visually-hidden', kind === 'hours');
   announcementBrand.hidden = !enabled;
   if (enabled) { if (brand.parentNode !== announcementBrand) announcementBrand.append(brand); }
   else if (brand.parentNode !== document.body) stage.before(brand);
 }
 function clearRendered() {
-  setAnnouncementComposition(false);
+  setPosterComposition(null);
   window.clearTimeout(countdownTimer); countdownTimer = undefined;
   countdown.hidden = countdownTarget.hidden = true;
   setText(countdown, ''); setText(countdownTarget, ''); setText(title, ''); setText(body, '');
@@ -65,10 +70,15 @@ function updateCountdown(schedule = true) {
 }
 function paint(page) {
   setText(title, page.item.title);
-  setText(panel.querySelector('.eyebrow'), page.introOnly ? 'Introduction · details on following pages' : 'From the lab');
+  const label = page.item.contentType === 'hours' ? 'Plan your next session' : 'From the lab';
+  setText(panel.querySelector('.eyebrow'), page.introOnly ? 'Introduction · details on following pages' : label);
   setText(body, page.item.body);
   panel.classList.toggle('context-page', !!page.introOnly);
   renderInformation(information, page.item.contentType, page.item.contentData, page.offset, !!page.introOnly);
+  if (page.item.contentType === 'hours') {
+    const caption = information.querySelector('caption');
+    if (caption) setText(caption, 'Lab hours · Example');
+  }
   holding.hidden = true;
   panel.hidden = false;
   updateCountdown(false);
@@ -77,7 +87,7 @@ function fits(page) {
   paint(page);
   const rect = panel.getBoundingClientRect();
   const header = brand.getBoundingClientRect();
-  const poster = document.body.classList.contains('rally-announcement');
+  const poster = document.body.matches('.rally-announcement, .rally-hours');
   const childrenFit = [panel.querySelector('.copy'), information, announcementBrand].every((node) => {
     if (node.hidden) return true;
     const child = node.getBoundingClientRect();
@@ -87,24 +97,27 @@ function fits(page) {
     ? header.left >= rect.left - 1 && header.right <= rect.right + 1 && header.top >= rect.top - 1 && header.bottom <= rect.bottom + 1
       && brand.scrollWidth <= brand.clientWidth + 1 && brand.scrollHeight <= brand.clientHeight + 1
     : header.bottom <= rect.top + 1;
-  return childrenFit && brandFits
+  const rightPanelFits = !document.body.classList.contains('rally-hours') || information.hidden
+    || header.bottom <= information.getBoundingClientRect().top + 1;
+  return childrenFit && brandFits && rightPanelFits
     && panel.scrollHeight <= panel.clientHeight + 1 && panel.scrollWidth <= panel.clientWidth + 1
     && document.documentElement.scrollHeight <= window.innerHeight + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1;
 }
 function preparePages(item, force = false) {
   const key = `${window.innerWidth}x${window.innerHeight}@${window.getComputedStyle(document.documentElement).fontSize}:${JSON.stringify(item)}`;
   const tv = window.innerWidth >= 900 && window.innerHeight >= 560;
-  const poster = tv && (item.contentType ?? 'announcement') === 'announcement';
+  const kind = item.contentType ?? 'announcement';
+  const poster = tv && ['announcement', 'hours'].includes(kind) ? kind : null;
   if (!force && key === layoutKey) {
     // Holding/visibility clears restore the neutral header. Reapply only a fitted,
     // freshly eligible cached page, never the previously refused layout.
-    if (fitted) setAnnouncementComposition(poster);
+    if (fitted) setPosterComposition(poster);
     return;
   }
   const sameContent = selectedId === item.id && layoutKey.slice(layoutKey.indexOf(':') + 1) === JSON.stringify(item);
   const retainedPage = sameContent ? pageIndex : 0;
   document.body.classList.toggle('tv-mode', tv);
-  setAnnouncementComposition(poster);
+  setPosterComposition(poster);
   panel.dataset.kind = item.contentType ?? 'announcement';
   panel.classList.remove('stacked', 'compact-type');
   pages = [];
