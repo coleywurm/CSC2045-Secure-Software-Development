@@ -58,7 +58,9 @@ for(const[width,height]of[[1920,1080],[1366,768],[1280,720],[1366,600]])for(cons
     const input=data(kind,maximum,demo.now());seed(demo,input);const requests=[];page.on('request',(r)=>requests.push(r.url()));
     await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/display');await expect(page.locator('#announcement-title')).toHaveText(input.title);
     const contents=await readContentPages(page,async()=>{
-      await geometry(page);await expect(page.locator('#announcement-title')).toHaveText(input.title);expect(await page.locator('#announcement img,#announcement script,#announcement a').count()).toBe(0);
+      await geometry(page);await expect(page.locator('#announcement-title')).toHaveText(input.title);expect(await page.locator('#announcement .copy img,#display-information img,#announcement script,#announcement a').count()).toBe(0);
+      await expect(page.locator('#announcement img')).toHaveCount(kind==='announcement'?1:0);
+      if(kind==='announcement')await expect(page.locator('#announcement-brand header > img.brand-logo')).toHaveAttribute('src','/display-assets/panthers-logo.png');
       if(kind==='news-placeholder')await expect(page.locator('#display-information')).toContainText('RSS NOT CONNECTED');
       if(kind==='photo-placeholder')await expect(page.locator('#display-information')).toContainText('Uploads NOT CONNECTED');
       if(['hours','rules','rankings','signup'].includes(kind))await expect(page.locator('#display-information')).toContainText('Course demo');

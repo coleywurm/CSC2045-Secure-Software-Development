@@ -52,3 +52,28 @@ body.tv-mode { height: 100dvh; min-height: 0; border: 0; padding: 5vh 5vw; displ
   h1 { font-size: 1.1rem; }
 }
 /* Instant cuts only; no animated transitions, including reduced motion. */
+
+/* Announcement composition: scoped poster layout; other templates retain the base above. */
+body.tv-mode.rally-announcement {
+  background: linear-gradient(120deg, var(--color-brand) 61%, var(--color-background) 61%);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+}
+.rally-announcement #announcement {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: clamp(32px, 3.65vw, 70px);
+  align-items: center;
+}
+.rally-announcement #announcement .eyebrow { font-size: clamp(1rem, 1.3vw, 1.5625rem); line-height: 1.4; letter-spacing: .12em; margin: 0; }
+.rally-announcement #announcement h2 { font-size: clamp(56px, 7.083vw, 136px); line-height: 1.15; letter-spacing: -.065em; font-weight: 900; margin: var(--space-page) 0; }
+.rally-announcement #announcement-body { font-size: clamp(1.5rem, 1.875vw, 2.25rem); line-height: 1.4; }
+.rally-announcement #announcement.compact-type h2 { font-size: clamp(2rem, 2.5vw, 3rem); margin: 16px 0; }
+.rally-announcement #announcement.compact-type #announcement-body { font-size: clamp(1.25rem, 1.5vw, 1.8rem); line-height: 1.35; }
+.rally-announcement #announcement-brand { min-width: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; }
+.rally-announcement header { width: 100%; flex-direction: column; gap: var(--space-page); text-align: center; }
+.rally-announcement .brand-logo { width: clamp(240px, 17.708vw, 340px); max-width: 100%; height: auto; }
+.rally-announcement .brand { font-size: clamp(1rem, 1.04vw, 1.25rem); }
+.rally-announcement .scope { font-size: 1rem; }

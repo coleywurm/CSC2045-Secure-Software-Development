@@ -44,10 +44,11 @@ for (const filename of ['display.html', 'sign-in.html', 'drafts.html', 'staff-pl
     assert.ok(sheets.length >= 2); assert.doesNotMatch(html, /<style\b|\sstyle=|https?:\/\//i);
   });
 }
-test('expanding display tokens reproduces the complete pre-theme stylesheet byte for byte', async () => {
-  // Extraction checkpoint from d9cca7d. Revisit deliberately in a later mockup-layout increment.
+test('expanding the retained display base reproduces the pre-theme stylesheet byte for byte', async () => {
+  // Preserve other templates while announcement-only composition rules are appended.
   const values = new Map([...(await web('theme.css')).matchAll(/(--[a-z-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]]));
-  const expanded = (await web('display.css')).replace(/var\((--[a-z-]+)\)/g, (_match, token) => values.get(token));
+  const base = (await web('display.css')).split('\n/* Announcement composition:')[0];
+  const expanded = base.replace(/var\((--[a-z-]+)\)/g, (_match, token) => values.get(token));
   assert.equal(createHash('sha256').update(expanded).digest('hex'), '16f33c83a87d2e41d0103b9a982b23935fc842af8ac66fe028432641a685801a');
 });
 test('page CSS references declared shared values instead of duplicating palette literals', async () => {

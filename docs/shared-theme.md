@@ -1,5 +1,7 @@
 # Shared brand theme
 
+This records the shared-theme checkpoint. The later [announcement composition](announcement-composition.md) preserves the base CSS extraction checkpoint but appends announcement-only layout rules; read that guide for current signage composition and expanded verification.
+
 `src/web/theme.css` is the shared source of palette, display/UI font-family and common spacing values. It is served at the fixed public `/theme.css` URL and loaded before page-specific CSS by the display, sign-in, draft editor and playlist management pages.
 
 - `--color-brand`, `--color-background`, `--color-text`: sampled maroon, near-black and white.
