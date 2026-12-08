@@ -22,9 +22,20 @@
     <article id="announcement" aria-labelledby="announcement-title" hidden>
       <div class="copy"><p class="eyebrow">From the lab</p><h2 id="announcement-title"></h2>
         <p id="announcement-body"></p>
-        <p id="countdown" role="timer" aria-live="off" aria-label="Time remaining" hidden></p>
-        <p id="countdown-target" hidden></p>
       </div>
+      <section id="countdown-panel" aria-label="Fictional countdown" hidden>
+        <p class="countdown-notice">Course demo · Fictional countdown</p>
+        <h3 class="countdown-heading">Time remaining</h3>
+        <p id="countdown" class="visually-hidden" role="timer" aria-live="off" aria-label="Time remaining" hidden></p>
+        <div class="countdown-grid" aria-hidden="true" hidden>
+          <div class="countdown-unit"><strong data-countdown-unit="days"></strong><span>Days</span></div>
+          <div class="countdown-unit"><strong data-countdown-unit="hours"></strong><span>Hours</span></div>
+          <div class="countdown-unit"><strong data-countdown-unit="minutes"></strong><span>Minutes</span></div>
+          <div class="countdown-unit"><strong data-countdown-unit="seconds"></strong><span>Seconds</span></div>
+        </div>
+        <p class="countdown-complete" aria-hidden="true" hidden>Countdown complete</p>
+        <p id="countdown-target" hidden></p>
+      </section>
       <div id="display-information" class="information" hidden></div>
       <aside id="announcement-brand" aria-label="Panthers E-Sports" hidden></aside>
     </article>

@@ -211,7 +211,9 @@ for (const [width, height] of [[1920, 1080], [1366, 768], [1280, 720]]) {
     await freeze(page); await page.goto('/display');
     await expect(page.getByRole('timer')).toHaveText('0d 00h 00m 03s');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    expect(await page.locator('#announcement img').count()).toBe(0);
+    await expect(page.locator('#announcement img')).toHaveCount(1);
+    await expect(page.locator('#announcement-brand header > img.brand-logo')).toHaveAttribute('src', '/display-assets/panthers-logo.png');
+    await expect(page.locator('#announcement .copy img,#countdown-panel img,#announcement script')).toHaveCount(0);
     expect(await page.evaluate(() => window.countdownXss)).toBeUndefined();
     await expect(page.locator('button, input, a, nav')).toHaveCount(0);
   });

@@ -86,8 +86,8 @@ for (const kind of kinds) {
     seed(demo, { ...sample, contentData: { rules: [sample.contentData.rules[0]] } }); seed(demo, other(kind, demo.now())); await page.goto('/display'); await rules(page);
     await advanceDisplay(page, 29999, demo.advance); await expect(page.locator('#announcement-title')).toHaveText(sample.title); await advanceDisplay(page, 1, demo.advance);
     await expect(page.locator('#announcement-title')).toHaveText(`Fictional ${kind}`); await expect(page.locator('body')).not.toHaveClass(/rally-rules/); await expect(page.locator('.information-heading')).toHaveCount(0);
-    await expect(page.locator(['announcement', 'hours'].includes(kind) ? '#announcement-brand > header' : 'body > header')).toHaveCount(1);
-    if (kind === 'hours') { await expect(page.locator('header > div')).toHaveClass('visually-hidden'); await expect(page.locator('#display-information .information-notice')).toBeVisible(); }
+    await expect(page.locator(['announcement', 'hours', 'countdown'].includes(kind) ? '#announcement-brand > header' : 'body > header')).toHaveCount(1);
+    if (['hours', 'countdown'].includes(kind)) { await expect(page.locator('header > div')).toHaveClass('visually-hidden'); await expect(page.locator(kind === 'hours' ? '#display-information .information-notice' : '#countdown-panel .countdown-notice')).toBeVisible(); }
     else { await expect(page.locator('header > div')).not.toHaveClass(/visually-hidden/); await expect(page.locator('.scope')).toBeVisible(); }
     await advanceDisplay(page, 30000, demo.advance); await rules(page);
   });
