@@ -72,8 +72,8 @@ for (const kind of kinds) {
     seed(demo); const d = demo.store.create(other(kind)); demo.store.publish(d.id, 1, 0, 4); await page.goto('/display'); await poster(page); expect(await values(page)).toEqual(['12', '08', '24', '00']);
     await advanceDisplay(page, 29999, demo.advance); await expect(page.locator('#announcement-title')).toHaveText(sample.title); await advanceDisplay(page, 1, demo.advance); await expect(page.locator('#announcement-title')).toHaveText(`Fictional ${kind}`);
     await expect(page.locator('body')).not.toHaveClass(/rally-countdown/); await expect(page.locator('#countdown-panel')).toBeHidden(); expect(await values(page)).toEqual(['', '', '', '']); await expect(page.locator('#countdown')).toHaveText('');
-    await expect(page.locator(['announcement', 'hours', 'rules', 'rankings'].includes(kind) ? '#announcement-brand > header' : 'body > header')).toHaveCount(1);
-    if (['hours', 'rules', 'rankings'].includes(kind)) { await expect(page.locator('header > div')).toHaveClass('visually-hidden'); await expect(page.locator('.information-notice')).toBeVisible(); } else { await expect(page.locator('header > div')).not.toHaveClass(/visually-hidden/); await expect(page.locator('.scope')).toBeVisible(); }
+    await expect(page.locator(['announcement', 'hours', 'rules', 'rankings', 'signup'].includes(kind) ? '#announcement-brand > header' : 'body > header')).toHaveCount(1);
+    if (['hours', 'rules', 'rankings', 'signup'].includes(kind)) { await expect(page.locator('header > div')).toHaveClass('visually-hidden'); await expect(page.locator('.information-notice')).toBeVisible(); } else { await expect(page.locator('header > div')).not.toHaveClass(/visually-hidden/); await expect(page.locator('.scope')).toBeVisible(); }
     await advanceDisplay(page, 30000, demo.advance); await poster(page); expect(await values(page)).toEqual(['12', '08', '23', '00']);
   });
 }
