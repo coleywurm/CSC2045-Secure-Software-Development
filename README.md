@@ -2,7 +2,7 @@
 
 CSC2045 Secure Software Development course project.
 
-**Current local milestone: lab-rules poster composition.** Rules now place title/introduction on the left and the crest above a numbered panel on the right. Existing complete rules, continuous native numbering across pages, visible sample-policy disclosure and automatic30second playback are preserved. Announcements, hours, the other five templates and staff layouts remain unchanged. See [rules composition](docs/rules-composition.md). The student approved this composition with no requested changes. New host/CI gates and public integration of this increment remain pending; no deployment.
+**Current local milestone: lab-rules poster composition.** Rules now place title/introduction on the left and the crest above a numbered panel on the right. Existing complete rules, continuous native numbering across pages, visible sample-policy disclosure and automatic30second playback are preserved. Announcements, hours, the other five templates and staff layouts remain unchanged. See [rules composition](docs/rules-composition.md). The student approved this composition with no requested changes. Hosted CI checks and public integration of this increment remain pending; no deployment.
 
 **Previously merged: lab-hours composition.** See [hours composition](docs/hours-composition.md) for its reviewed historical checkpoint.
 
