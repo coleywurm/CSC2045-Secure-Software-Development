@@ -38,8 +38,9 @@ function setPosterComposition(kind) {
   const enabled = kind !== null;
   document.body.classList.toggle('rally-announcement', kind === 'announcement');
   document.body.classList.toggle('rally-hours', kind === 'hours');
-  // Hours retains the visible sample-hours notice in its panel on every page.
-  brandText.classList.toggle('visually-hidden', kind === 'hours');
+  document.body.classList.toggle('rally-rules', kind === 'rules');
+  // Structured posters retain their visible sample/not-official notice on every page.
+  brandText.classList.toggle('visually-hidden', ['hours', 'rules'].includes(kind));
   announcementBrand.hidden = !enabled;
   if (enabled) { if (brand.parentNode !== announcementBrand) announcementBrand.append(brand); }
   else if (brand.parentNode !== document.body) stage.before(brand);
@@ -70,7 +71,8 @@ function updateCountdown(schedule = true) {
 }
 function paint(page) {
   setText(title, page.item.title);
-  const label = page.item.contentType === 'hours' ? 'Plan your next session' : 'From the lab';
+  const label = page.item.contentType === 'hours' ? 'Plan your next session'
+    : page.item.contentType === 'rules' ? 'Good games start with respect' : 'From the lab';
   setText(panel.querySelector('.eyebrow'), page.introOnly ? 'Introduction · details on following pages' : label);
   setText(body, page.item.body);
   panel.classList.toggle('context-page', !!page.introOnly);
@@ -78,6 +80,11 @@ function paint(page) {
   if (page.item.contentType === 'hours') {
     const caption = information.querySelector('caption');
     if (caption) setText(caption, 'Lab hours · Example');
+  } else if (page.item.contentType === 'rules' && !page.introOnly && !information.querySelector('.information-heading')) {
+    const heading = document.createElement('h3');
+    heading.className = 'information-heading';
+    heading.textContent = 'In our shared space';
+    information.insertBefore(heading, information.querySelector('ol'));
   }
   holding.hidden = true;
   panel.hidden = false;
@@ -87,7 +94,7 @@ function fits(page) {
   paint(page);
   const rect = panel.getBoundingClientRect();
   const header = brand.getBoundingClientRect();
-  const poster = document.body.matches('.rally-announcement, .rally-hours');
+  const poster = document.body.matches('.rally-announcement, .rally-hours, .rally-rules');
   const childrenFit = [panel.querySelector('.copy'), information, announcementBrand].every((node) => {
     if (node.hidden) return true;
     const child = node.getBoundingClientRect();
@@ -97,7 +104,7 @@ function fits(page) {
     ? header.left >= rect.left - 1 && header.right <= rect.right + 1 && header.top >= rect.top - 1 && header.bottom <= rect.bottom + 1
       && brand.scrollWidth <= brand.clientWidth + 1 && brand.scrollHeight <= brand.clientHeight + 1
     : header.bottom <= rect.top + 1;
-  const rightPanelFits = !document.body.classList.contains('rally-hours') || information.hidden
+  const rightPanelFits = !document.body.matches('.rally-hours, .rally-rules') || information.hidden
     || header.bottom <= information.getBoundingClientRect().top + 1;
   return childrenFit && brandFits && rightPanelFits
     && panel.scrollHeight <= panel.clientHeight + 1 && panel.scrollWidth <= panel.clientWidth + 1
@@ -107,7 +114,7 @@ function preparePages(item, force = false) {
   const key = `${window.innerWidth}x${window.innerHeight}@${window.getComputedStyle(document.documentElement).fontSize}:${JSON.stringify(item)}`;
   const tv = window.innerWidth >= 900 && window.innerHeight >= 560;
   const kind = item.contentType ?? 'announcement';
-  const poster = tv && ['announcement', 'hours'].includes(kind) ? kind : null;
+  const poster = tv && ['announcement', 'hours', 'rules'].includes(kind) ? kind : null;
   if (!force && key === layoutKey) {
     // Holding/visibility clears restore the neutral header. Reapply only a fitted,
     // freshly eligible cached page, never the previously refused layout.

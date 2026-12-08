@@ -95,8 +95,14 @@ for (const kind of kinds) {
     seed(demo, { ...sample, contentData: { rows: [sample.contentData.rows[0]] } }); seed(demo, other(kind, demo.now())); await page.goto('/display'); await hours(page);
     await advanceDisplay(page, 29999, demo.advance); await expect(page.locator('#announcement-title')).toHaveText(sample.title);
     await advanceDisplay(page, 1, demo.advance); await expect(page.locator('#announcement-title')).toHaveText(`Fictional ${kind}`); await expect(page.locator('body')).not.toHaveClass(/rally-hours/);
-    await expect(page.locator('header > div')).not.toHaveClass(/visually-hidden/); await expect(page.locator('.scope')).toBeVisible();
-    await expect(page.locator(kind === 'announcement' ? '#announcement-brand > header' : 'body > header')).toHaveCount(1);
+    if (kind === 'rules') {
+      await expect(page.locator('body')).toHaveClass(/rally-rules/); await expect(page.locator('header > div')).toHaveClass('visually-hidden');
+      await expect(page.locator('#display-information .information-notice')).toBeVisible();
+      await expect(page.locator('#display-information')).toContainText('Sample guidance, not official lab policy.');
+    } else {
+      await expect(page.locator('header > div')).not.toHaveClass(/visually-hidden/); await expect(page.locator('.scope')).toBeVisible();
+    }
+    await expect(page.locator(['announcement', 'rules'].includes(kind) ? '#announcement-brand > header' : 'body > header')).toHaveCount(1);
     await advanceDisplay(page, 30000, demo.advance); await hours(page); await expect(page.locator('#announcement-title')).toHaveText(sample.title);
   });
 }
