@@ -16,7 +16,7 @@ test('hours append preserves the complete previous base and announcement stylesh
 });
 test('new hours rules are scoped shared-palette layout, not clipping, scaling or remote assets', async (t) => {
   const origin = await fixture(t); const r = await fetch(origin + '/display-assets/display.css'); assert.equal(r.status, 200); assert.equal(r.headers.get('set-cookie'), null);
-  const hours = (await r.text()).split('/* Hours composition:')[1]; assert.ok(hours);
+  const hours = (await r.text()).split('/* Hours composition:')[1]?.split('\n/* Rules composition:')[0]; assert.ok(hours);
   const selectors = [...hours.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim());
   assert.ok(selectors.length > 10); assert.ok(selectors.every((s) => s.includes('.rally-hours')));
   assert.match(hours, /linear-gradient\(120deg, var\(--color-brand\) 61%, var\(--color-background\) 61%\)/);

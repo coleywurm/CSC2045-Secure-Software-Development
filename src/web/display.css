@@ -115,3 +115,43 @@ body.tv-mode.rally-hours {
 .rally-hours .compact-type #display-information table { font-size: clamp(1.25rem, 1.5vw, 1.8rem); }
 .rally-hours .compact-type #display-information caption { font-size: .875rem; letter-spacing: .05em; margin-bottom: var(--space-control); }
 .rally-hours .compact-type #display-information th, .rally-hours .compact-type #display-information td { padding: 6px 4px; }
+
+/* Rules composition: preserve earlier styles and the semantic list's global numbering. */
+body.tv-mode.rally-rules {
+  background: linear-gradient(120deg, var(--color-brand) 61%, var(--color-background) 61%);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+}
+.rally-rules #announcement {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: clamp(32px, 3.65vw, 70px);
+  row-gap: var(--space-page);
+  align-content: center;
+  align-items: center;
+}
+.rally-rules .copy { grid-column: 1; grid-row: 1 / 3; }
+.rally-rules #announcement .eyebrow { font-size: clamp(1rem, 1.3vw, 1.5625rem); line-height: 1.4; letter-spacing: .12em; margin: 0; }
+.rally-rules #announcement h2 { font-size: clamp(48px, 6.198vw, 119px); line-height: 1.15; letter-spacing: -.065em; font-weight: 900; margin: var(--space-page) 0; }
+.rally-rules #announcement-body { font-size: clamp(1.5rem, 1.875vw, 2.25rem); line-height: 1.4; }
+.rally-rules #announcement-brand { grid-column: 2; grid-row: 1; min-width: 0; align-self: end; display: flex; justify-content: center; }
+.rally-rules header { width: 100%; justify-content: center; }
+.rally-rules .brand-logo { width: clamp(192px, 14.24vw, 273px); max-width: 100%; height: auto; }
+.rally-rules #display-information { grid-column: 2; grid-row: 2; align-self: start; padding: clamp(16px, 1.77vw, 34px); }
+.rally-rules .information-heading { font-size: clamp(1rem, 1.3vw, 1.5625rem); line-height: 1.4; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 var(--space-page); }
+.rally-rules #display-information ol { font-size: clamp(1.375rem, 1.771vw, 2.125rem); line-height: 1.3; padding-left: 1.65em; list-style-type: decimal-leading-zero; }
+.rally-rules #display-information li { padding: 0; margin-bottom: clamp(12px, 1.25vw, 24px); }
+.rally-rules #display-information li:last-child { margin-bottom: 0; }
+.rally-rules #display-information li::marker { color: var(--color-accent); font-size: .72em; font-weight: 400; }
+.rally-rules #announcement.compact-type { row-gap: var(--space-control); }
+.rally-rules #announcement.compact-type h2 { font-size: clamp(2rem, 2.5vw, 3rem); margin: 16px 0; }
+.rally-rules #announcement.compact-type #announcement-body { font-size: clamp(1.25rem, 1.5vw, 1.8rem); line-height: 1.35; }
+.rally-rules .compact-type .brand-logo { width: clamp(104px, 8.333vw, 160px); }
+.rally-rules .compact-type #display-information { padding: var(--space-control); }
+.rally-rules .compact-type .information-heading { font-size: .875rem; letter-spacing: .05em; margin-bottom: var(--space-control); }
+.rally-rules .compact-type #display-information ol { font-size: clamp(1.25rem, 1.5vw, 1.8rem); }
+.rally-rules .compact-type #display-information li { margin-bottom: var(--space-control); }
+.rally-rules .compact-type #display-information li:last-child { margin-bottom: 0; }
