@@ -20,7 +20,7 @@ test('public poster shell has one fixed brand header/logo and an initially empty
 test('new poster CSS stays announcement-scoped and uses shared colors without clipping or scaling', async (t) => {
   const origin = await fixture(t); const r = await fetch(origin + '/display-assets/display.css');
   assert.equal(r.status, 200); assert.equal(r.headers.get('set-cookie'), null);
-  const css = await r.text(); const poster = css.split('/* Announcement composition:')[1]; assert.ok(poster);
+  const css = await r.text(); const poster = css.split('/* Announcement composition:')[1]?.split('\n/* Hours composition:')[0]; assert.ok(poster);
   const selectors = [...poster.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim());
   assert.ok(selectors.length > 5); assert.ok(selectors.every((s) => s.includes('.rally-announcement')));
   assert.match(poster, /linear-gradient\(120deg, var\(--color-brand\) 61%, var\(--color-background\) 61%\)/);

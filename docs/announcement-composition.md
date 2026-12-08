@@ -1,5 +1,7 @@
 # Announcement poster composition
 
+This records the announcement-composition checkpoint. The later [hours composition](hours-composition.md) reuses the single brand slot for hours while preserving all earlier announcement CSS; consult that guide for the additional hours-specific behavior and verification.
+
 This focused visual increment brings **announcements** closer to the selected Rally Poster composition: a full-viewport diagonal maroon/near-black background, left headline/body column and larger right-side crest. Shared colors still come from `theme.css`. Other seven templates, staff pages and neutral holding retain their existing layout.
 
 ## Existing content only
