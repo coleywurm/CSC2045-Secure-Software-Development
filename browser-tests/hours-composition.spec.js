@@ -95,14 +95,14 @@ for (const kind of kinds) {
     seed(demo, { ...sample, contentData: { rows: [sample.contentData.rows[0]] } }); seed(demo, other(kind, demo.now())); await page.goto('/display'); await hours(page);
     await advanceDisplay(page, 29999, demo.advance); await expect(page.locator('#announcement-title')).toHaveText(sample.title);
     await advanceDisplay(page, 1, demo.advance); await expect(page.locator('#announcement-title')).toHaveText(`Fictional ${kind}`); await expect(page.locator('body')).not.toHaveClass(/rally-hours/);
-    if (['rules', 'countdown', 'rankings', 'signup'].includes(kind)) {
+    if (['rules', 'countdown', 'rankings', 'signup', 'news-placeholder'].includes(kind)) {
       await expect(page.locator('body')).toHaveClass(new RegExp(`rally-${kind}`)); await expect(page.locator('header > div')).toHaveClass('visually-hidden');
       await expect(page.locator(kind === 'countdown' ? '#countdown-panel .countdown-notice' : '#display-information .information-notice')).toBeVisible();
-      await expect(page.locator(kind === 'countdown' ? '#countdown-panel' : '#display-information')).toContainText(kind === 'rules' ? 'Sample guidance, not official lab policy.' : kind === 'rankings' ? 'Fictional teams and staff-entered points, not official standings. Order as entered.' : kind === 'signup' ? 'Information only. No registration collection or destination is connected.' : 'Course demo · Fictional countdown');
+      await expect(page.locator(kind === 'countdown' ? '#countdown-panel' : '#display-information')).toContainText(kind === 'rules' ? 'Sample guidance, not official lab policy.' : kind === 'rankings' ? 'Fictional teams and staff-entered points, not official standings. Order as entered.' : kind === 'signup' ? 'Information only. No registration collection or destination is connected.' : kind === 'news-placeholder' ? 'Fictional sample headlines. RSS NOT CONNECTED — placeholder only.' : 'Course demo · Fictional countdown');
     } else {
       await expect(page.locator('header > div')).not.toHaveClass(/visually-hidden/); await expect(page.locator('.scope')).toBeVisible();
     }
-    await expect(page.locator(['announcement', 'rules', 'countdown', 'rankings', 'signup'].includes(kind) ? '#announcement-brand > header' : 'body > header')).toHaveCount(1);
+    await expect(page.locator(['announcement', 'rules', 'countdown', 'rankings', 'signup', 'news-placeholder'].includes(kind) ? '#announcement-brand > header' : 'body > header')).toHaveCount(1);
     await advanceDisplay(page, 30000, demo.advance); await hours(page); await expect(page.locator('#announcement-title')).toHaveText(sample.title);
   });
 }
