@@ -14,7 +14,7 @@ test('rankings append preserves the entire earlier stylesheet including all four
 });
 test('rankings styles stay scoped shared-palette semantic layout without clipping scaling or fake generated values', async (t) => {
   const origin = await fixture(t); const r = await fetch(origin + '/display-assets/display.css'); assert.equal(r.status, 200); assert.equal(r.headers.get('set-cookie'), null);
-  const css = (await r.text()).split('/* Rankings composition:')[1]; assert.ok(css); const selectors = [...css.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim());
+  const css = (await r.text()).split('/* Rankings composition:')[1]?.split('\n/* Signup composition:')[0]; assert.ok(css); const selectors = [...css.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim());
   assert.deepEqual(selectors.filter((s) => s.startsWith('@media')), ['@media (max-height: 690px)']); assert.ok(selectors.length > 20); assert.ok(selectors.filter((s) => !s.startsWith('@media')).every((s) => s.includes('.rally-rankings')));
   assert.doesNotMatch(css, /(?:^|[;{])\s*(?:content|counter-reset|transform)\s*:|overflow\s*:\s*(hidden|clip)|scale\(|animation\s*:|transition\s*:|#[0-9a-f]{3,8}\b|url\(|@import/i);
 });
