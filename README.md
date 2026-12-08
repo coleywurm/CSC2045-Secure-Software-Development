@@ -2,7 +2,7 @@
 
 CSC2045 Secure Software Development course project.
 
-**Current local milestone: signup poster composition.** Existing title/introduction left, crest above numbered steps right, visible no-registration disclosure on every page. Full text, entered order, native global01–03markers and30second pages are preserved. No new fields, dates, eligibility claims, QR codes, links, forms or registration collection. All five accepted compositions, the other two placeholders and staff layouts remain unchanged. See [signup composition](docs/signup-composition.md). Student visual review/new host and hosted checks/public integration remain pending; no deployment.
+**Current local milestone: signup poster composition.** Existing title/introduction left, crest above numbered steps right, visible no-registration disclosure on every page. Full text, entered order, native global01–03markers and30second pages are preserved. No new fields, dates, eligibility claims, QR codes, links, forms or registration collection. All five accepted compositions, the other two placeholders and staff layouts remain unchanged. See [signup composition](docs/signup-composition.md). The student approved this composition with no requested changes. Fedora/Ubuntu Docker each passed551Node/HTTP cases plus syntax/lint; both complete logs and all68post-run source hashes were verified. Docker does not run Chromium. New hosted CI/public integration remain pending; no deployment.
 
 **Previously merged: team-rankings composition.** See [rankings composition](docs/rankings-composition.md) for its reviewed historical checkpoint.
 
