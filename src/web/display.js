@@ -12,6 +12,10 @@ const holding = document.querySelector('#holding');
 const information = document.querySelector('#display-information');
 const countdown = document.querySelector('#countdown');
 const countdownTarget = document.querySelector('#countdown-target');
+const countdownPanel = document.querySelector('#countdown-panel');
+const countdownGrid = countdownPanel.querySelector('.countdown-grid');
+const countdownComplete = countdownPanel.querySelector('.countdown-complete');
+const countdownUnits = [...countdownPanel.querySelectorAll('[data-countdown-unit]')];
 const brand = document.querySelector('header');
 const brandText = brand.querySelector('div');
 const announcementBrand = document.querySelector('#announcement-brand');
@@ -39,8 +43,9 @@ function setPosterComposition(kind) {
   document.body.classList.toggle('rally-announcement', kind === 'announcement');
   document.body.classList.toggle('rally-hours', kind === 'hours');
   document.body.classList.toggle('rally-rules', kind === 'rules');
-  // Structured posters retain their visible sample/not-official notice on every page.
-  brandText.classList.toggle('visually-hidden', ['hours', 'rules'].includes(kind));
+  document.body.classList.toggle('rally-countdown', kind === 'countdown');
+  // Panels retain their visible course-demo notice on every page.
+  brandText.classList.toggle('visually-hidden', ['hours', 'rules', 'countdown'].includes(kind));
   announcementBrand.hidden = !enabled;
   if (enabled) { if (brand.parentNode !== announcementBrand) announcementBrand.append(brand); }
   else if (brand.parentNode !== document.body) stage.before(brand);
@@ -48,23 +53,35 @@ function setPosterComposition(kind) {
 function clearRendered() {
   setPosterComposition(null);
   window.clearTimeout(countdownTimer); countdownTimer = undefined;
-  countdown.hidden = countdownTarget.hidden = true;
-  setText(countdown, ''); setText(countdownTarget, ''); setText(title, ''); setText(body, '');
+  clearCountdown();
+  setText(title, ''); setText(body, '');
   renderInformation(information, null);
   panel.hidden = true;
   holding.hidden = false;
+}
+function clearCountdown() {
+  countdownPanel.hidden = countdownGrid.hidden = countdownComplete.hidden = countdown.hidden = countdownTarget.hidden = true;
+  setText(countdown, ''); setText(countdownTarget, '');
+  for (const unit of countdownUnits) setText(unit, '');
 }
 function updateCountdown(schedule = true) {
   if (schedule) { window.clearTimeout(countdownTimer); countdownTimer = undefined; }
   const item = playlist.current;
   if (!clockAnchor || item?.contentType !== 'countdown') {
-    countdown.hidden = countdownTarget.hidden = true;
-    setText(countdown, ''); setText(countdownTarget, ''); return;
+    clearCountdown(); return;
   }
   const value = formatCountdown(item.targetAt, estimateServerTime(clockAnchor.serverNow, clockAnchor.monotonic, window.performance.now()));
+  const complete = value === 'Countdown complete';
+  // Derive visual units from the same trusted formatter, never a second clock.
+  const parts = /^(\d+)d (\d{2})h (\d{2})m (\d{2})s$/.exec(value);
+  if (!complete && !parts) throw new TypeError('Invalid countdown presentation.');
   setText(countdown, value);
+  for (const [index, unit] of countdownUnits.entries()) setText(unit, complete ? '' : parts[index + 1].padStart(2, '0'));
+  countdownGrid.hidden = complete; countdownComplete.hidden = !complete;
   setText(countdownTarget, `Target (UTC): ${new Date(item.targetAt).toISOString()}`);
-  countdown.hidden = countdownTarget.hidden = false;
+  countdownPanel.hidden = countdown.hidden = countdownTarget.hidden = false;
+  // A changed clock/number width must never leave an unsafe running poster visible.
+  if (schedule && fitted && !renderedFits()) { clearDisplay(unavailable); return; }
   if (schedule && fitted && !document.hidden && value !== 'Countdown complete') countdownTimer = window.setTimeout(() => {
     try { updateCountdown(); } catch { clearDisplay(unavailable); }
   }, 1000);
@@ -72,7 +89,8 @@ function updateCountdown(schedule = true) {
 function paint(page) {
   setText(title, page.item.title);
   const label = page.item.contentType === 'hours' ? 'Plan your next session'
-    : page.item.contentType === 'rules' ? 'Good games start with respect' : 'From the lab';
+    : page.item.contentType === 'rules' ? 'Good games start with respect'
+      : page.item.contentType === 'countdown' ? 'Countdown · Fictional example' : 'From the lab';
   setText(panel.querySelector('.eyebrow'), page.introOnly ? 'Introduction · details on following pages' : label);
   setText(body, page.item.body);
   panel.classList.toggle('context-page', !!page.introOnly);
@@ -90,12 +108,11 @@ function paint(page) {
   panel.hidden = false;
   updateCountdown(false);
 }
-function fits(page) {
-  paint(page);
+function renderedFits() {
   const rect = panel.getBoundingClientRect();
   const header = brand.getBoundingClientRect();
-  const poster = document.body.matches('.rally-announcement, .rally-hours, .rally-rules');
-  const childrenFit = [panel.querySelector('.copy'), information, announcementBrand].every((node) => {
+  const poster = document.body.matches('.rally-announcement, .rally-hours, .rally-rules, .rally-countdown');
+  const childrenFit = [panel.querySelector('.copy'), information, announcementBrand, countdownPanel].every((node) => {
     if (node.hidden) return true;
     const child = node.getBoundingClientRect();
     return child.top >= rect.top - 1 && child.bottom <= rect.bottom + 1 && child.left >= rect.left - 1 && child.right <= rect.right + 1;
@@ -104,17 +121,20 @@ function fits(page) {
     ? header.left >= rect.left - 1 && header.right <= rect.right + 1 && header.top >= rect.top - 1 && header.bottom <= rect.bottom + 1
       && brand.scrollWidth <= brand.clientWidth + 1 && brand.scrollHeight <= brand.clientHeight + 1
     : header.bottom <= rect.top + 1;
-  const rightPanelFits = !document.body.matches('.rally-hours, .rally-rules') || information.hidden
-    || header.bottom <= information.getBoundingClientRect().top + 1;
-  return childrenFit && brandFits && rightPanelFits
+  const rightPanel = document.body.classList.contains('rally-countdown') ? countdownPanel : information;
+  const rightPanelFits = !document.body.matches('.rally-hours, .rally-rules, .rally-countdown') || rightPanel.hidden
+    || header.bottom <= rightPanel.getBoundingClientRect().top + 1;
+  const countdownFits = countdownPanel.hidden || countdownUnits.every((unit) => unit.scrollWidth <= unit.clientWidth + 1 && unit.scrollHeight <= unit.clientHeight + 1);
+  return childrenFit && brandFits && rightPanelFits && countdownFits
     && panel.scrollHeight <= panel.clientHeight + 1 && panel.scrollWidth <= panel.clientWidth + 1
     && document.documentElement.scrollHeight <= window.innerHeight + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1;
 }
+function fits(page) { paint(page); return renderedFits(); }
 function preparePages(item, force = false) {
   const key = `${window.innerWidth}x${window.innerHeight}@${window.getComputedStyle(document.documentElement).fontSize}:${JSON.stringify(item)}`;
   const tv = window.innerWidth >= 900 && window.innerHeight >= 560;
   const kind = item.contentType ?? 'announcement';
-  const poster = tv && ['announcement', 'hours', 'rules'].includes(kind) ? kind : null;
+  const poster = tv && ['announcement', 'hours', 'rules', 'countdown'].includes(kind) ? kind : null;
   if (!force && key === layoutKey) {
     // Holding/visibility clears restore the neutral header. Reapply only a fitted,
     // freshly eligible cached page, never the previously refused layout.

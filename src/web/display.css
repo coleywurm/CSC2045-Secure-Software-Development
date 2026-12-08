@@ -155,3 +155,57 @@ body.tv-mode.rally-rules {
 .rally-rules .compact-type #display-information ol { font-size: clamp(1.25rem, 1.5vw, 1.8rem); }
 .rally-rules .compact-type #display-information li { margin-bottom: var(--space-control); }
 .rally-rules .compact-type #display-information li:last-child { margin-bottom: 0; }
+
+/* Countdown composition: one clock, four visual units, complete text and UTC target. */
+body.tv-mode.rally-countdown {
+  background: linear-gradient(120deg, var(--color-brand) 61%, var(--color-background) 61%);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+}
+.rally-countdown #announcement {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: clamp(32px, 3.65vw, 70px);
+  row-gap: var(--space-page);
+  align-content: center;
+  align-items: center;
+}
+.rally-countdown .copy { grid-column: 1; grid-row: 1 / 3; }
+.rally-countdown #announcement .eyebrow { font-size: clamp(1rem, 1.3vw, 1.5625rem); line-height: 1.4; letter-spacing: .12em; margin: 0; }
+.rally-countdown #announcement h2 { font-size: clamp(56px, 7.083vw, 136px); line-height: 1.15; letter-spacing: -.065em; font-weight: 900; margin: var(--space-page) 0; }
+.rally-countdown #announcement-body { font-size: clamp(1.5rem, 1.875vw, 2.25rem); line-height: 1.4; }
+.rally-countdown #announcement-brand { grid-column: 2; grid-row: 1; min-width: 0; align-self: end; display: flex; justify-content: center; }
+.rally-countdown header { width: 100%; justify-content: center; }
+.rally-countdown .brand-logo { width: clamp(240px, 17.708vw, 340px); max-width: 100%; height: auto; }
+.rally-countdown #countdown-panel { grid-column: 2; grid-row: 2; align-self: start; min-width: 0; padding: clamp(16px, 1.77vw, 34px); background: var(--color-background); border: 1px solid var(--color-border); }
+.rally-countdown #countdown { margin: -1px; }
+.rally-countdown .countdown-notice { font-size: .875rem; line-height: 1.3; margin: 0 0 10px; }
+.rally-countdown .countdown-heading { font-size: clamp(1rem, 1.3vw, 1.5625rem); line-height: 1.4; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 var(--space-page); }
+.rally-countdown .countdown-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 1.3vw, 25px); }
+.rally-countdown .countdown-unit { min-width: 0; border-bottom: 1px solid var(--color-divider); padding-bottom: clamp(12px, 1.04vw, 20px); }
+.rally-countdown .countdown-unit strong { display: block; font-size: clamp(48px, 5.208vw, 100px); line-height: 1.2; letter-spacing: -.05em; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rally-countdown .countdown-unit span { display: block; font-size: clamp(1rem, 1.3vw, 1.5625rem); line-height: 1.4; letter-spacing: .1em; text-transform: uppercase; }
+.rally-countdown .countdown-complete { font-size: clamp(1.5rem, 2.5vw, 3rem); line-height: 1.3; font-weight: 700; margin: 0; }
+.rally-countdown #countdown-target { margin-top: var(--space-page); }
+.rally-countdown #announcement.compact-type { row-gap: var(--space-control); }
+.rally-countdown #announcement.compact-type h2 { font-size: clamp(2rem, 2.5vw, 3rem); margin: 16px 0; }
+.rally-countdown #announcement.compact-type #announcement-body { font-size: clamp(1.25rem, 1.5vw, 1.8rem); line-height: 1.35; }
+.rally-countdown .compact-type .brand-logo { width: clamp(104px, 8.333vw, 160px); }
+.rally-countdown .compact-type #countdown-panel { padding: var(--space-control); }
+.rally-countdown .compact-type .countdown-heading { font-size: .875rem; letter-spacing: .05em; margin-bottom: var(--space-control); }
+.rally-countdown .compact-type .countdown-grid { gap: var(--space-control); }
+.rally-countdown .compact-type .countdown-unit { padding-bottom: var(--space-control); }
+.rally-countdown .compact-type .countdown-unit strong { font-size: clamp(2rem, 2.5vw, 3rem); }
+.rally-countdown .compact-type .countdown-unit span { font-size: .875rem; letter-spacing: .05em; }
+.rally-countdown .compact-type .countdown-complete { font-size: clamp(1.25rem, 1.5vw, 1.8rem); }
+.rally-countdown .compact-type #countdown-target { margin-top: var(--space-control); }
+@media (max-height: 690px) {
+  .rally-countdown #announcement:not(.compact-type) { row-gap: var(--space-control); }
+  .rally-countdown #announcement:not(.compact-type) .brand-logo { width: clamp(192px, 14.24vw, 273px); }
+  .rally-countdown #announcement:not(.compact-type) .countdown-heading { margin-bottom: var(--space-control); }
+  .rally-countdown #announcement:not(.compact-type) .countdown-unit strong { font-size: clamp(40px, 3.646vw, 70px); }
+  .rally-countdown #announcement:not(.compact-type) #countdown-target { margin-top: var(--space-control); }
+}

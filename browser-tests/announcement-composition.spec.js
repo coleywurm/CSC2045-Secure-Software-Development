@@ -82,9 +82,9 @@ for (const kind of otherKinds) {
     await advanceDisplay(page, 29999, demo.advance); await expect(page.locator('#announcement-title')).toHaveText(sample.title);
     await advanceDisplay(page, 1, demo.advance); await expect(page.locator('#announcement-title')).toHaveText(`Fictional ${kind}`);
     await expect(page.locator('body')).not.toHaveClass(/rally-announcement/);
-    if (['hours', 'rules'].includes(kind)) {
+    if (['hours', 'rules', 'countdown'].includes(kind)) {
       await expect(page.locator('body')).toHaveClass(new RegExp(`rally-${kind}`)); await expect(page.locator('#announcement-brand > header')).toHaveCount(1);
-      await expect(page.locator('#display-information')).toContainText(kind === 'hours' ? 'Sample hours, not official operating information.' : 'Sample guidance, not official lab policy.');
+      await expect(page.locator(kind === 'countdown' ? '#countdown-panel' : '#display-information')).toContainText(kind === 'hours' ? 'Sample hours, not official operating information.' : kind === 'rules' ? 'Sample guidance, not official lab policy.' : 'Course demo · Fictional countdown');
     } else {
       await expect(page.locator('body > header')).toHaveCount(1); await expect(page.locator('#announcement-brand')).toBeHidden();
       await expect(page.locator('body')).toHaveCSS('background-image', 'none');

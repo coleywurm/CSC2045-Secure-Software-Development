@@ -15,7 +15,7 @@ test('rules append preserves the complete prior stylesheet including announcemen
 });
 test('rules styles are scoped shared-palette native numbering, not counter resets or clipping', async (t) => {
   const origin = await fixture(t); const r = await fetch(origin + '/display-assets/display.css'); assert.equal(r.status, 200); assert.equal(r.headers.get('set-cookie'), null);
-  const css = (await r.text()).split('/* Rules composition:')[1]; assert.ok(css);
+  const css = (await r.text()).split('/* Rules composition:')[1]?.split('\n/* Countdown composition:')[0]; assert.ok(css);
   const selectors = [...css.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()); assert.ok(selectors.length > 10); assert.ok(selectors.every((s) => s.includes('.rally-rules')));
   assert.match(css, /list-style-type: decimal-leading-zero/); assert.match(css, /li::marker/);
   assert.doesNotMatch(css, /(?:^|[;{])\s*(?:content|counter-reset|transform)\s*:|overflow\s*:\s*(hidden|clip)|scale\(|animation\s*:|transition\s*:|#[0-9a-f]{3,8}\b|url\(|@import/i);
