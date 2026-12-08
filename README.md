@@ -2,7 +2,7 @@
 
 CSC2045 Secure Software Development course project.
 
-**Current local milestone: team-rankings poster composition.** Rankings now place title/introduction on the left and the crest above a semantic points table on the right. Full rows, entered order, global positions, visible fictional/not-official disclosure and30second pages are preserved. Two-digit positions and comma-grouped points are display-only; no automatic score sorting or data changes. All four accepted compositions, the other three templates and staff layouts remain unchanged. See [rankings composition](docs/rankings-composition.md). The student approved this composition with no requested changes. New host/CI checks and public integration remain pending; no deployment.
+**Current local milestone: team-rankings poster composition.** Rankings now place title/introduction on the left and the crest above a semantic points table on the right. Full rows, entered order, global positions, visible fictional/not-official disclosure and30second pages are preserved. Two-digit positions and comma-grouped points are display-only; no automatic score sorting or data changes. All four accepted compositions, the other three templates and staff layouts remain unchanged. See [rankings composition](docs/rankings-composition.md). The student approved this composition with no requested changes. Fedora/Ubuntu Docker each passed548Node/HTTP cases plus syntax/lint; both complete logs and all67post-run source hashes were verified. Docker does not run Chromium. New hosted CI and public integration remain pending; no deployment.
 
 **Previously merged: countdown composition.** See [countdown composition](docs/countdown-composition.md) for its reviewed historical checkpoint.
 
