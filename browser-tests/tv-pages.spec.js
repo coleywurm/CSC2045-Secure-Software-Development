@@ -59,8 +59,8 @@ for(const[width,height]of[[1920,1080],[1366,768],[1280,720],[1366,600]])for(cons
     await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/display');await expect(page.locator('#announcement-title')).toHaveText(input.title);
     const contents=await readContentPages(page,async()=>{
       await geometry(page);await expect(page.locator('#announcement-title')).toHaveText(input.title);expect(await page.locator('#announcement .copy img,#display-information img,#announcement script,#announcement a').count()).toBe(0);
-      await expect(page.locator('#announcement img')).toHaveCount(['announcement','hours','rules','countdown'].includes(kind)?1:0);
-      if(['announcement','hours','rules','countdown'].includes(kind))await expect(page.locator('#announcement-brand header > img.brand-logo')).toHaveAttribute('src','/display-assets/panthers-logo.png');
+      await expect(page.locator('#announcement img')).toHaveCount(['announcement','hours','rules','countdown','rankings'].includes(kind)?1:0);
+      if(['announcement','hours','rules','countdown','rankings'].includes(kind))await expect(page.locator('#announcement-brand header > img.brand-logo')).toHaveAttribute('src','/display-assets/panthers-logo.png');
       if(kind==='news-placeholder')await expect(page.locator('#display-information')).toContainText('RSS NOT CONNECTED');
       if(kind==='photo-placeholder')await expect(page.locator('#display-information')).toContainText('Uploads NOT CONNECTED');
       if(['hours','rules','rankings','signup'].includes(kind))await expect(page.locator('#display-information')).toContainText('Course demo');
@@ -71,7 +71,7 @@ for(const[width,height]of[[1920,1080],[1366,768],[1280,720],[1366,600]])for(cons
     else{expect(contents.some((c)=>c.body===input.body)).toBe(true);expect(contents.every((c)=>c.body===''||c.body===input.body)).toBe(true);}
     const entries=contents.flatMap((c)=>c.entries);
     if(kind==='hours')expect(entries).toEqual(input.contentData.rows.map((r)=>({header:r.label,cells:[r.hours]})));
-    if(kind==='rankings')expect(entries).toEqual(input.contentData.rows.map((r,i)=>({header:String(i+1),cells:[r.team,String(r.points)]})));
+    if(kind==='rankings')expect(entries).toEqual(input.contentData.rows.map((r,i)=>({header:String(i+1).padStart(2,'0'),cells:[r.team,new Intl.NumberFormat('en-US').format(r.points)]})));
     if(['rules','signup','news-placeholder'].includes(kind)){const field=kind==='rules'?'rules':kind==='signup'?'steps':'headlines';expect(contents.flatMap((c)=>c.list)).toEqual(input.contentData[field]);let start=1;for(const c of contents){if(c.list.length&&kind!=='news-placeholder')expect(c.start).toEqual([start]);start+=c.list.length;}}
     const logo=await page.locator('.brand-logo').evaluate((n)=>({loaded:n.complete&&n.naturalWidth>0,natural:n.naturalWidth/n.naturalHeight,display:n.clientWidth/n.clientHeight}));expect(logo.loaded).toBe(true);expect(Math.abs(logo.natural-logo.display)).toBeLessThan(.03);
     expect(requests.every((url)=>url.startsWith(demo.origin+'/'))).toBe(true);expect(requests.some((url)=>/\/(staff|auth|uploads|register|rss)(\/|\?|$)/.test(url))).toBe(false);

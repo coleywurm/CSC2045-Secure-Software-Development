@@ -22,7 +22,7 @@ test('countdown shell has one empty non-live semantic timer and four empty hidde
 });
 test('countdown CSS is scoped shared-palette layout without clipping scaling animation or remote assets', async (t) => {
   const origin = await fixture(t); const r = await fetch(origin + '/display-assets/display.css'); assert.equal(r.status, 200); assert.equal(r.headers.get('set-cookie'), null);
-  const css = (await r.text()).split('/* Countdown composition:')[1]; assert.ok(css);
+  const css = (await r.text()).split('/* Countdown composition:')[1]?.split('\n/* Rankings composition:')[0]; assert.ok(css);
   const selectors = [...css.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()); assert.ok(selectors.length > 20);
   assert.deepEqual(selectors.filter((s) => s.startsWith('@media')), ['@media (max-height: 690px)']);
   assert.ok(selectors.filter((s) => !s.startsWith('@media')).every((s) => s.includes('.rally-countdown')));
