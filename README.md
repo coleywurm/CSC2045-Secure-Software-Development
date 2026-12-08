@@ -2,7 +2,7 @@
 
 CSC2045 Secure Software Development course project.
 
-**Current local milestone: countdown poster composition.** Countdown now places title/body on the left and the crest above a four-unit timer on the right. Existing server-anchored timing, completion, full text/UTC target and30second automatic pages are preserved, with a visible fictional-countdown notice. No extra game-name field or static mockup timer is invented. Announcements/hours/rules, four other templates and staff layouts remain unchanged. See [countdown composition](docs/countdown-composition.md). The student approved this composition with no requested changes. New host/CI gates and public integration remain pending; no deployment.
+**Current local milestone: countdown poster composition.** Countdown now places title/body on the left and the crest above a four-unit timer on the right. Existing server-anchored timing, completion, full text/UTC target and30second automatic pages are preserved, with a visible fictional-countdown notice. No extra game-name field or static mockup timer is invented. Announcements/hours/rules, four other templates and staff layouts remain unchanged. See [countdown composition](docs/countdown-composition.md). The student approved this composition with no requested changes. Hosted CI checks and public integration remain pending; no deployment.
 
 **Previously merged: lab-rules composition.** See [rules composition](docs/rules-composition.md) for its reviewed historical checkpoint.
 
