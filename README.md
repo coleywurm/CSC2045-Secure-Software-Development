@@ -2,7 +2,7 @@
 
 CSC2045 Secure Software Development course project.
 
-**Current local milestone: disconnected photo poster composition.** Saved title/introduction left, crest above a framed static CSS illustration right. Existing empty photo payload/single labeled placeholder, visible illustration/no-upload disclosures, complete atomic copy and30second dwell remain. No real photos, new fields/assets/media requests, upload/form/link/QR/destination or permission-workflow claims. All seven accepted compositions and staff layouts remain unchanged. See [photo composition](docs/photo-composition.md). Student approved this composition with no requested changes. New host and hosted checks/public integration remain pending; no deployment or full-MVP acceptance.
+**Current local milestone: disconnected photo poster composition.** Saved title/introduction left, crest above a framed static CSS illustration right. Existing empty photo payload/single labeled placeholder, visible illustration/no-upload disclosures, complete atomic copy and30second dwell remain. No real photos, new fields/assets/media requests, upload/form/link/QR/destination or permission-workflow claims. All seven accepted compositions and staff layouts remain unchanged. See [photo composition](docs/photo-composition.md). Student approved this composition with no requested changes. Fedora/Ubuntu Docker each passed557Node/HTTP cases plus syntax/lint; both complete logs and all70post-run source hashes were independently verified. Docker does not run Chromium. New hosted checks/public integration remain pending; no deployment or full-MVP acceptance.
 
 **Previously merged: disconnected news composition.** See [news composition](docs/news-composition.md) for its reviewed historical checkpoint.
 
