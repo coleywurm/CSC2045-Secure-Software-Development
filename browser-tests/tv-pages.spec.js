@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createApp } from '../src/app.js';
 import { AnnouncementDraftStore } from '../src/storage/announcement-drafts.js';
 import { hashPassword } from '../src/auth/password.js';
-import { freezeDisplayClock, advanceDisplay, refreshDisplay as refresh, readContentPages, visibleDisplayText } from './content-page-helpers.js';
+import { freezeDisplayClock, advanceDisplay, refreshDisplay as refresh, readContentPages, visibleDisplayText, resizeDisplayAndWait } from './content-page-helpers.js';
 const username='synthetic-tv'; const password='Synthetic TV integration password only!'; const passwordHash=await hashPassword(password);
 const text={ title:'Fictional display item',body:'Fictional course-demo introduction.',startsAt:null,endsAt:null };
 const test=base.extend({
@@ -127,7 +127,7 @@ test('offline/reduced-motion recovery cannot revive an old page or leave playbac
   await expect(page.locator('#display-status')).toContainText('Page 1 of');await advance(page,demo,30000);await expect(page.locator('#display-status')).toContainText('Page 2 of');
 });
 test('resize clamps selected page and keeps playback automatic',async({page,demo})=>{
-  seed(demo);await page.goto('/display');await expect(page.locator('#announcement')).toBeVisible();await advance(page,demo,30000);await page.setViewportSize({width:1920,height:1080});
+  seed(demo);await page.goto('/display');await expect(page.locator('#announcement')).toBeVisible();await advance(page,demo,30000);await resizeDisplayAndWait(page,{width:1920,height:1080});
   await expect(page.locator('#display-status')).toContainText('Page 2 of');await geometry(page);await refresh(page);await expect(page.locator('#display-status')).toContainText('Page 2 of');await expect(page.locator('#display-status')).toContainText('Automatic rotation enabled');
 });
 test('hidden return refreshes and resumes a full dwell automatically',async({page,demo})=>{
