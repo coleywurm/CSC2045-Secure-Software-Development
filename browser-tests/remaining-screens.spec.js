@@ -152,7 +152,7 @@ for (const kind of Object.keys(examples)) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await expect(page.locator('button, nav, input, a')).toHaveCount(0);
       if (kind === 'signup' || kind === 'news-placeholder') {
-        const entries = (await readContentPages(page, () => page.locator('#display-information li').allTextContents())).flat();
+        const entries = (await readContentPages(page, () => page.locator(kind === 'news-placeholder' ? '#display-information .news-headline' : '#display-information li').allTextContents())).flat();
         expect(entries).toEqual(kind === 'signup' ? content.steps : content.headlines);
       }
       if (kind === 'rankings') {

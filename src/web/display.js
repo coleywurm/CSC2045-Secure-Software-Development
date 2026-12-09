@@ -47,8 +47,9 @@ function setPosterComposition(kind) {
   document.body.classList.toggle('rally-countdown', kind === 'countdown');
   document.body.classList.toggle('rally-rankings', kind === 'rankings');
   document.body.classList.toggle('rally-signup', kind === 'signup');
+  document.body.classList.toggle('rally-news-placeholder', kind === 'news-placeholder');
   // Panels retain their visible course-demo notice on every page.
-  brandText.classList.toggle('visually-hidden', ['hours', 'rules', 'countdown', 'rankings', 'signup'].includes(kind));
+  brandText.classList.toggle('visually-hidden', ['hours', 'rules', 'countdown', 'rankings', 'signup', 'news-placeholder'].includes(kind));
   announcementBrand.hidden = !enabled;
   if (enabled) { if (brand.parentNode !== announcementBrand) announcementBrand.append(brand); }
   else if (brand.parentNode !== document.body) stage.before(brand);
@@ -95,7 +96,8 @@ function paint(page) {
     : page.item.contentType === 'rules' ? 'Good games start with respect'
       : page.item.contentType === 'countdown' ? 'Countdown · Fictional example'
         : page.item.contentType === 'rankings' ? 'Practice points · Entered order'
-          : page.item.contentType === 'signup' ? 'Find your squad / Join the community' : 'From the lab';
+          : page.item.contentType === 'signup' ? 'Find your squad / Join the community'
+            : page.item.contentType === 'news-placeholder' ? 'Around the gaming world' : 'From the lab';
   setText(panel.querySelector('.eyebrow'), page.introOnly ? 'Introduction · details on following pages' : label);
   setText(body, page.item.body);
   panel.classList.toggle('context-page', !!page.introOnly);
@@ -113,6 +115,26 @@ function paint(page) {
     heading.className = 'information-heading';
     heading.textContent = 'How to get involved';
     information.insertBefore(heading, information.querySelector('ol'));
+  } else if (page.item.contentType === 'news-placeholder' && !page.introOnly) {
+    const list = information.querySelector('ul');
+    if (list.getAttribute('role') !== 'list') list.setAttribute('role', 'list');
+    if (!information.querySelector('.information-heading')) {
+      const heading = document.createElement('h3');
+      heading.className = 'information-heading';
+      heading.textContent = 'Gaming news / Sample headlines';
+      information.insertBefore(heading, list);
+    }
+    list.querySelectorAll('li').forEach((row, index) => {
+      let number = row.querySelector('.news-position'); let headline = row.querySelector('.news-headline');
+      if (!number || !headline) {
+        number = document.createElement('span'); number.className = 'news-position'; number.setAttribute('aria-hidden', 'true');
+        headline = document.createElement('strong'); headline.className = 'news-headline';
+        row.replaceChildren(number, headline);
+      }
+      // Only decorate original validated values; numbers are not stored headlines.
+      setText(number, String(page.offset + index + 1).padStart(2, '0'));
+      setText(headline, page.item.contentData.headlines[index]);
+    });
   } else if (page.item.contentType === 'rankings') {
     const caption = information.querySelector('caption');
     if (caption) setText(caption, 'Panthers practice board');
@@ -129,7 +151,7 @@ function paint(page) {
 function renderedFits() {
   const rect = panel.getBoundingClientRect();
   const header = brand.getBoundingClientRect();
-  const poster = document.body.matches('.rally-announcement, .rally-hours, .rally-rules, .rally-countdown, .rally-rankings, .rally-signup');
+  const poster = document.body.matches('.rally-announcement, .rally-hours, .rally-rules, .rally-countdown, .rally-rankings, .rally-signup, .rally-news-placeholder');
   const childrenFit = [panel.querySelector('.copy'), information, announcementBrand, countdownPanel].every((node) => {
     if (node.hidden) return true;
     const child = node.getBoundingClientRect();
@@ -140,7 +162,7 @@ function renderedFits() {
       && brand.scrollWidth <= brand.clientWidth + 1 && brand.scrollHeight <= brand.clientHeight + 1
     : header.bottom <= rect.top + 1;
   const rightPanel = document.body.classList.contains('rally-countdown') ? countdownPanel : information;
-  const rightPanelFits = !document.body.matches('.rally-hours, .rally-rules, .rally-countdown, .rally-rankings, .rally-signup') || rightPanel.hidden
+  const rightPanelFits = !document.body.matches('.rally-hours, .rally-rules, .rally-countdown, .rally-rankings, .rally-signup, .rally-news-placeholder') || rightPanel.hidden
     || header.bottom <= rightPanel.getBoundingClientRect().top + 1;
   const countdownFits = countdownPanel.hidden || countdownUnits.every((unit) => unit.scrollWidth <= unit.clientWidth + 1 && unit.scrollHeight <= unit.clientHeight + 1);
   const rankingsFit = !document.body.classList.contains('rally-rankings') || [...information.querySelectorAll('th,td')].every((cell) => {
@@ -159,7 +181,7 @@ function preparePages(item, force = false) {
   const key = `${window.innerWidth}x${window.innerHeight}@${window.getComputedStyle(document.documentElement).fontSize}:${JSON.stringify(item)}`;
   const tv = window.innerWidth >= 900 && window.innerHeight >= 560;
   const kind = item.contentType ?? 'announcement';
-  const poster = tv && ['announcement', 'hours', 'rules', 'countdown', 'rankings', 'signup'].includes(kind) ? kind : null;
+  const poster = tv && ['announcement', 'hours', 'rules', 'countdown', 'rankings', 'signup', 'news-placeholder'].includes(kind) ? kind : null;
   if (!force && key === layoutKey) {
     // Holding/visibility clears restore the neutral header. Reapply only a fitted,
     // freshly eligible cached page, never the previously refused layout.
