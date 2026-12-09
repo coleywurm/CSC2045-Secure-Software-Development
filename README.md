@@ -2,7 +2,7 @@
 
 CSC2045 Secure Software Development course project.
 
-**Current local milestone: between-poll schedule-expiry safety fix.** Server/monotonic conservative eligibility bounds, one owned foreground eligibility timeout and pre-paint guards clear known-ended content without waiting for a feed. All eight accepted compositions, unexpired30second fitted pages, snapshot/publication isolation and backend contracts remain unchanged. See [schedule expiry](docs/schedule-expiry.md). Local571Node/462sandboxedChromium pass;23new browser cases twice46; the original failing deadline assertion passes twice. New host/hosted verification and public integration remain pending; no deployment or full-MVP acceptance.
+**Current local milestone: between-poll schedule-expiry safety fix.** Server/monotonic conservative eligibility bounds, one owned foreground eligibility timeout and pre-paint guards clear known-ended content without waiting for a feed. All eight accepted compositions, unexpired30second fitted pages, snapshot/publication isolation and backend contracts remain unchanged. See [schedule expiry](docs/schedule-expiry.md). Local571Node/462sandboxedChromium pass;23new browser cases twice46; the original failing deadline assertion passes twice. Fedora/Ubuntu Docker each passed571Node/HTTP plus syntax/lint; both complete captured logs and all71post-run source hashes independently verified. Docker does not run Chromium. New hosted verification/public integration remain pending; no deployment or full-MVP acceptance.
 
 **Previously merged: disconnected photo composition.** See [photo composition](docs/photo-composition.md) for its reviewed historical checkpoint.
 
