@@ -1,5 +1,5 @@
 import { renderInformation } from './information-view.js';
-import { parseDisplayFeed } from './display-feed-model.js';
+import { DisplayEligibilityClock, parseDisplayFeed } from './display-feed-model.js';
 import { AnnouncementPlaylist } from './announcement-playlist.js';
 import { estimateServerTime, formatCountdown } from './countdown.js';
 import { PAGE_DWELL_MS, planContentPages } from './content-pages.js';
@@ -21,6 +21,9 @@ const brand = document.querySelector('header');
 const brandText = brand.querySelector('div');
 const announcementBrand = document.querySelector('#announcement-brand');
 const playlist = new AnnouncementPlaylist({ playing: !document.hidden });
+const eligibilityClock = new DisplayEligibilityClock();
+let publicItems = [];
+let eligibilityTimer;
 let pages = [];
 let pageIndex = 0;
 let layoutKey = '';
@@ -39,6 +42,27 @@ let controller;
 const unavailable = 'Display unavailable. Published content is hidden until a successful refresh.';
 function setText(node, value) { if (node.textContent !== value) node.textContent = value; }
 function cancelRotation() { window.clearTimeout(rotationTimer); rotationTimer = undefined; }
+function cancelEligibility() { window.clearTimeout(eligibilityTimer); eligibilityTimer = undefined; }
+function updateEligibility() {
+  const length = playlist.length;
+  const changed = playlist.replace(eligibilityClock.filter(publicItems, window.performance.now()));
+  return { changed, membershipChanged: length !== playlist.length };
+}
+function armEligibility() {
+  cancelEligibility();
+  if (stopped || document.hidden || awaitingVisibilityRefresh || publicItems.length === 0) return;
+  eligibilityTimer = window.setTimeout(() => {
+    eligibilityTimer = undefined;
+    try {
+      const { changed, membershipChanged } = updateEligibility();
+      if (changed || membershipChanged) {
+        render();
+        if (changed) armRotation();
+      }
+      armEligibility();
+    } catch { clearDisplay(unavailable); }
+  }, 1000);
+}
 function setPosterComposition(kind) {
   const enabled = kind !== null;
   document.body.classList.toggle('rally-announcement', kind === 'announcement');
@@ -72,6 +96,9 @@ function clearCountdown() {
 function updateCountdown(schedule = true) {
   if (schedule) { window.clearTimeout(countdownTimer); countdownTimer = undefined; }
   const item = playlist.current;
+  if (schedule && item && eligibilityClock.filter([item], window.performance.now()).length === 0) {
+    render(); armRotation(); return;
+  }
   if (!clockAnchor || item?.contentType !== 'countdown') {
     clearCountdown(); return;
   }
@@ -92,6 +119,8 @@ function updateCountdown(schedule = true) {
   }, 1000);
 }
 function paint(page) {
+  // Includes fitting probes: no rotation/resize/late response may paint a known-ended copy.
+  if (eligibilityClock.filter([page.item], window.performance.now()).length === 0) throw new Error('Display window ended.');
   setText(title, page.item.title);
   const label = page.item.contentType === 'hours' ? 'Plan your next session'
     : page.item.contentType === 'rules' ? 'Good games start with respect'
@@ -229,15 +258,17 @@ function preparePages(item, force = false) {
   pageIndex = fitted ? Math.min(retainedPage, pages.length - 1) : 0;
 }
 function render(forceLayout = false) {
-  if (awaitingVisibilityRefresh) return;
+  if (awaitingVisibilityRefresh || document.hidden) return false;
+  const { changed } = updateEligibility();
   const item = playlist.current;
-  if (!item) return;
+  if (!item) { clearContent('No published announcements are currently eligible.'); return changed; }
   preparePages(item, forceLayout);
-  if (!fitted) { setText(status, 'Signage is waiting for a supported display layout.'); return; }
+  if (!fitted) { setText(status, 'Signage is waiting for a supported display layout.'); return changed; }
   if (!document.hidden) playlist.resume();
   paint(pages[pageIndex]);
   setText(status, `Item ${playlist.index + 1} of ${playlist.length}. Page ${pageIndex + 1} of ${pages.length}. Automatic rotation enabled.`);
   updateCountdown();
+  return changed;
 }
 function armRotation() {
   cancelRotation();
@@ -250,10 +281,14 @@ function armRotation() {
     try { render(); armRotation(); } catch { clearDisplay(unavailable); }
   }, PAGE_DWELL_MS);
 }
-function clearDisplay(message) {
+function clearContent(message) {
   playlist.clear(); pages = []; pageIndex = 0; layoutKey = ''; selectedId = null; fitted = false;
-  clockAnchor = null;
   cancelRotation(); clearRendered(); setText(status, message);
+}
+function clearDisplay(message) {
+  publicItems = []; clockAnchor = null;
+  cancelEligibility(); clearContent(message);
+  // Retain the conservative time bound, not content, across failures to reject delayed old samples.
 }
 async function refresh() {
   if (stopped) return;
@@ -262,6 +297,7 @@ async function refresh() {
   busy = true; stage.setAttribute('aria-busy', 'true');
   controller = new window.AbortController();
   const requestEpoch = visibilityEpoch;
+  const requestStarted = window.performance.now();
   const timeout = window.setTimeout(() => controller.abort(), 5000);
   try {
     const response = await fetch('/api/display-feed', { method: 'GET', credentials: 'omit', mode: 'same-origin', cache: 'no-store',
@@ -270,14 +306,14 @@ async function refresh() {
     const payload = await response.json();
     const items = parseDisplayFeed(payload);
     if (controller.signal.aborted || stopped || requestEpoch !== visibilityEpoch) throw new Error('Request cancelled.');
+    const received = window.performance.now();
+    eligibilityClock.observe(payload.serverNow, requestStarted, received);
     awaitingVisibilityRefresh = false;
-    clockAnchor = { serverNow: payload.serverNow, monotonic: window.performance.now() };
-    if (items.length === 0) clearDisplay('No published announcements are currently eligible.');
-    else {
-      const changed = playlist.replace(items);
-      render();
-      if (changed || rotationTimer === undefined) armRotation();
-    }
+    clockAnchor = { serverNow: payload.serverNow, monotonic: received };
+    publicItems = items;
+    const changed = render();
+    if (changed || rotationTimer === undefined) armRotation();
+    armEligibility();
   } catch { clearDisplay(unavailable); }
   finally {
     window.clearTimeout(timeout); busy = false; stage.setAttribute('aria-busy', 'false');
@@ -293,6 +329,7 @@ window.addEventListener('resize', () => {
 });
 document.addEventListener('visibilitychange', () => {
   visibilityEpoch++;
+  cancelEligibility();
   if (document.hidden) { playlist.pause(); cancelRotation(); window.clearTimeout(countdownTimer); }
   else { awaitingVisibilityRefresh = true; clearRendered(); void refresh(); } // No old copy on screen while fresh eligibility is pending.
 });
