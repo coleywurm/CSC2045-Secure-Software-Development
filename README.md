@@ -2,7 +2,7 @@
 
 CSC2045 Secure Software Development course project.
 
-**Current local milestone: disconnected news poster composition.** Saved title/introduction left, crest above bold fictional headline rows right, visible RSS NOT CONNECTED disclosure on every page. Full text, entered order, decorative global01–03positions and30second pages are preserved; the original semantic list/headlines remain accessible. No new fields, invented bylines, source/date metadata, live feeds, external requests, links or ticker. All six accepted compositions, the photo placeholder and staff layouts remain unchanged. See [news composition](docs/news-composition.md). Student visual review/new host and hosted checks/public integration remain pending; no deployment.
+**Current local milestone: disconnected news poster composition.** Saved title/introduction left, crest above bold fictional headline rows right, visible RSS NOT CONNECTED disclosure on every page. Full text, entered order, decorative global01–03positions and30second pages are preserved; the original semantic list/headlines remain accessible. No new fields, invented bylines, source/date metadata, live feeds, external requests, links or ticker. All six accepted compositions, the photo placeholder and staff layouts remain unchanged. See [news composition](docs/news-composition.md). The student approved this composition with no requested changes. Fedora/Ubuntu Docker each passed554Node/HTTP cases plus syntax/lint; both complete logs and all69post-run source hashes were verified. Docker does not run Chromium. New hosted CI/public integration remain pending; no deployment.
 
 **Previously merged: signup composition.** See [signup composition](docs/signup-composition.md) for its reviewed historical checkpoint.
 
