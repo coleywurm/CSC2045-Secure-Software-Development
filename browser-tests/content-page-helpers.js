@@ -4,6 +4,34 @@ export async function freezeDisplayClock(page) {
   await page.clock.pauseAt(new Date('2000-01-01T00:00:01Z'));
 }
 export async function displayIdle(page) { await expect(page.locator('#display-stage')).toHaveAttribute('aria-busy', 'false'); }
+/** Test-only barrier. Call after the display module has installed its synchronous resize handler.
+ * Register/acknowledge our later listener BEFORE the real viewport command; unchanged page text is not completion.
+ * No synthetic event, geometry polling, fixed sleep, production marker or application hook is used.
+ */
+export async function resizeDisplayAndWait(page, viewport) {
+  if (!Number.isSafeInteger(viewport.width) || viewport.width < 1
+      || !Number.isSafeInteger(viewport.height) || viewport.height < 1) throw new TypeError('Invalid test viewport.');
+  await page.evaluate(({ width, height }) => {
+    if (window.__pccTestResize) throw new Error('A test resize is already pending.');
+    if (window.innerWidth === width && window.innerHeight === height) throw new Error('Test requires a real viewport change.');
+    const state = { handled: false };
+    state.listener = (event) => {
+      if (event.isTrusted && window.innerWidth === width && window.innerHeight === height) state.handled = true;
+    };
+    window.__pccTestResize = state;
+    window.addEventListener('resize', state.listener);
+  }, viewport);
+  try {
+    await page.setViewportSize(viewport);
+    await expect.poll(() => page.evaluate(() => window.__pccTestResize?.handled === true)).toBe(true);
+  } finally {
+    if (!page.isClosed()) await page.evaluate(() => {
+      const state = window.__pccTestResize;
+      if (state) window.removeEventListener('resize', state.listener);
+      delete window.__pccTestResize;
+    });
+  }
+}
 /** Simulate a network-return event, NOT a hidden operator API or button. */
 export async function refreshDisplay(page) {
   await page.evaluate(() => window.dispatchEvent(new window.Event('online')));
